@@ -35,6 +35,7 @@ public class MangoTree {
             isPlayerInRange = false;
         }
         stealProgress = 0f;
+
     }
 
     public void render(ShapeRenderer shapeRenderer) {

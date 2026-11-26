@@ -1,20 +1,24 @@
 package io.github.cuong.screens;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 
 import io.github.cuong.Main;
-import io.github.cuong.entities.Player;
-import io.github.cuong.entities.Guard;
-import io.github.cuong.managers.TimeManager;
-import io.github.cuong.objects.MangoTree;
-import io.github.cuong.ui.HUD;
+import io.github.cuong.entities.*;
+import io.github.cuong.managers.*;
+import io.github.cuong.managers.Session;
+import io.github.cuong.objects.*;
+import io.github.cuong.ui.*;
 import io.github.cuong.inventory.controller.InventoryController;
 
 public class GameScreen implements Screen {
@@ -30,6 +34,10 @@ public class GameScreen implements Screen {
     private Guard guard;
     private HUD HUD;
     private InventoryController inventoryController;
+    private ClassRoom classRoom;
+    private ClassSession classSession;
+
+    public List<Rectangle> obstacles;
 
     private boolean isInventoryOpen = false;
 
@@ -51,8 +59,13 @@ public class GameScreen implements Screen {
         timeManager = new TimeManager();
         mangoTree = new MangoTree(V_WIDTH / 2f, V_HEIGHT / 2f + 40, 30f, 30f);
         guard = new Guard(V_WIDTH / 2f - 200f, V_HEIGHT / 2f);
-        HUD = new HUD(V_WIDTH, V_HEIGHT);
+        classRoom = new ClassRoom("D9-105", 1000, 1000, 1024, 256);
+        classSession = new ClassSession("Math", Session.FIXED_SESSIONS[0], Session.FIXED_SESSIONS[1], 1, classRoom, timeManager);
+        
+        obstacles = new ArrayList<>();
+        obstacles.add(classRoom.bounds);
 
+        HUD = new HUD(V_WIDTH, V_HEIGHT);
         inventoryController = new InventoryController(player);
     }
 
@@ -86,13 +99,15 @@ public class GameScreen implements Screen {
         }
 
         if (!isInventoryOpen) {
-            player.update(delta);
+            player.update(delta, obstacles);
         } else {
             inventoryController.update(delta);
         }
 
         timeManager.update(delta);
         guard.update(delta, player);
+        classRoom.update(delta, player);
+        classSession.update(delta);
 
         if (isInventoryOpen && inventoryController.isShowTray() && !mangoTree.isPlayerInRange) {
             isInventoryOpen = false;
@@ -115,25 +130,34 @@ public class GameScreen implements Screen {
         game.shapeRenderer.end();
 
         game.shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+
         player.render(game.shapeRenderer);
         mangoTree.render(game.shapeRenderer);
         guard.renderBody(game.shapeRenderer);
+        
         game.shapeRenderer.end();
 
         if (isInventoryOpen) {
             inventoryController.render(game.shapeRenderer, game.batch, game.font);
         }
 
+        game.batch.setProjectionMatrix(camera.combined);
+        game.batch.begin();
+        classRoom.render(game.batch);
+        game.batch.end();
+
+        game.batch.getProjectionMatrix().setToOrtho2D(0, 0, V_WIDTH, V_HEIGHT);
+        game.batch.begin();
+        game.font.setColor(com.badlogic.gdx.graphics.Color.YELLOW);
+        classSession.renderPrompt(game.batch, game.font, V_WIDTH);
+        if (!isInventoryOpen && mangoTree.isPlayerInRange) {            
+            game.font.draw(game.batch, "[SPACE] Hai xoai", V_WIDTH / 2f - 55f, 60f);
+        }
+        game.batch.end();
+
         HUD.renderShapes(game.shapeRenderer, player);
         HUD.renderText(game.batch, game.font, player, timeManager);
 
-        if (!isInventoryOpen && mangoTree.isPlayerInRange) {
-            game.batch.getProjectionMatrix().setToOrtho2D(0, 0, V_WIDTH, V_HEIGHT);
-            game.batch.begin();
-            game.font.setColor(com.badlogic.gdx.graphics.Color.YELLOW);
-            game.font.draw(game.batch, "[SPACE] Hai xoai", V_WIDTH / 2f - 55f, 60f);
-            game.batch.end();
-        }
     }
 
     private void drawDebugGrid() {
@@ -172,5 +196,6 @@ public class GameScreen implements Screen {
 
     @Override
     public void dispose() {
+        classRoom.dispose();
     }
 }
