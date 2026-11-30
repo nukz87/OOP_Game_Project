@@ -1,7 +1,8 @@
 package io.github.cuong.inventory.view;
 
-import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import io.github.cuong.inventory.asset.AssetLoader;
 import io.github.cuong.inventory.config.GameConfig;
 import io.github.cuong.inventory.model.Blocks;
 
@@ -24,27 +25,49 @@ public class ShapeView {
         this.totalHeight = rows * GameConfig.CELL_SIZE;
     }
 
-    // Vẽ hình khối
-    public void draw(ShapeRenderer shapeRenderer) {
+    // Vẽ hình khối bằng texture
+    public void draw(SpriteBatch batch) {
         boolean[][] layout = shapeLogic.getShape();
         int rows = shapeLogic.getRows();
         int cols = shapeLogic.getCols();
 
-        Color color = shapeLogic.getColor();
-        shapeRenderer.setColor(color != null ? color : Color.WHITE);
+        // Lấy texture region cho khối này (kèm góc xoay)
+        String textureName = shapeLogic.getTextureName();
+        TextureRegion region = textureName != null ? AssetLoader.getInstance().getTextureRegion(textureName, shapeLogic.getRotation()) : null;
 
-        for (int r = 0; r < rows; r++) {
-            for (int c = 0; c < cols; c++) {
-                if (layout[r][c]) {
-                    float blockX = x + (c * GameConfig.CELL_SIZE);
-                    // Lật trục Y vì mảng logic đi từ trên xuống, còn LibGDX đi từ dưới lên
-                    float blockY = y + ((rows - 1 - r) * GameConfig.CELL_SIZE);
+        // Fallback to generic block texture
+        if (region == null) {
+            region = AssetLoader.getInstance().getTextureRegion("block");
+        }
 
-                    shapeRenderer.rect(
-                            blockX + GameConfig.CELL_GAP / 2f,
-                            blockY + GameConfig.CELL_GAP / 2f,
-                            GameConfig.CELL_SIZE - GameConfig.CELL_GAP,
-                            GameConfig.CELL_SIZE - GameConfig.CELL_GAP);
+        float cellSize = GameConfig.CELL_SIZE;
+        float gap = GameConfig.CELL_GAP;
+
+        // Check if we should draw as a single whole-shape texture
+        if (shapeLogic.isDrawAsWholeShape()) {
+            // Draw single texture covering the entire shape bounds
+            batch.draw(region,
+                    x + gap / 2f,
+                    y + gap / 2f,
+                    totalWidth - gap,
+                    totalHeight - gap);
+        } else {
+            // Original per-cell drawing (tile the texture for each cell)
+            float drawSize = cellSize - gap;
+
+            for (int r = 0; r < rows; r++) {
+                for (int c = 0; c < cols; c++) {
+                    if (layout[r][c]) {
+                        float blockX = x + (c * cellSize);
+                        // Lật trục Y vì mảng logic đi từ trên xuống, còn LibGDX đi từ dưới lên
+                        float blockY = y + ((rows - 1 - r) * cellSize);
+
+                        batch.draw(region,
+                                blockX + gap / 2f,
+                                blockY + gap / 2f,
+                                drawSize,
+                                drawSize);
+                    }
                 }
             }
         }

@@ -6,12 +6,20 @@ import java.util.List;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.utils.viewport.FitViewport;
+import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
+import com.badlogic.gdx.maps.tiled.TiledMap;
+import com.badlogic.gdx.maps.tiled.TmxMapLoader;
+import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
 
 import io.github.cuong.Main;
 import io.github.cuong.entities.*;
@@ -20,6 +28,7 @@ import io.github.cuong.managers.Session;
 import io.github.cuong.objects.*;
 import io.github.cuong.ui.*;
 import io.github.cuong.inventory.controller.InventoryController;
+import io.github.cuong.schedule.controller.ScheduleController;
 
 public class GameScreen implements Screen {
     public static final float V_WIDTH = 800f;
@@ -27,19 +36,26 @@ public class GameScreen implements Screen {
 
     private OrthographicCamera camera;
     private Viewport viewport;
+    private Viewport uiViewport;
 
     private Player player;
     private TimeManager timeManager;
     private MangoTree mangoTree;
+    private Merchant merchant;
     private Guard guard;
     private HUD HUD;
     private InventoryController inventoryController;
+    private ScheduleController scheduleController;
     private ClassRoom classRoom;
     private ClassSession classSession;
 
     public List<Rectangle> obstacles;
 
     private boolean isInventoryOpen = false;
+
+    private TiledMap map;
+    private OrthogonalTiledMapRenderer mapRenderer;
+    private ScreenViewport hudViewport = new ScreenViewport();
 
     private final Main game;
 
@@ -49,15 +65,20 @@ public class GameScreen implements Screen {
 
     @Override
     public void show() {
-
         camera = new OrthographicCamera();
 
         viewport = new FitViewport(V_WIDTH, V_HEIGHT, camera);
         viewport.apply();
 
+        uiViewport = new FitViewport(V_WIDTH, V_HEIGHT);
+        uiViewport.apply(true);
+
+        
+
         player = new Player(V_WIDTH / 2f, V_HEIGHT / 2f);
         timeManager = new TimeManager();
         mangoTree = new MangoTree(V_WIDTH / 2f, V_HEIGHT / 2f + 40, 30f, 30f);
+        merchant = new Merchant(V_WIDTH / 2f + 85f, V_HEIGHT / 2f + 40f, 30f, 30f);
         guard = new Guard(V_WIDTH / 2f - 200f, V_HEIGHT / 2f);
         classRoom = new ClassRoom("D9-105", 1000, 1000, 1024, 256);
         classSession = new ClassSession("Math", Session.FIXED_SESSIONS[0], Session.FIXED_SESSIONS[1], 1, classRoom, timeManager);
@@ -67,65 +88,90 @@ public class GameScreen implements Screen {
 
         HUD = new HUD(V_WIDTH, V_HEIGHT);
         inventoryController = new InventoryController(player);
+
+        TmxMapLoader.Parameters params = new TmxMapLoader.Parameters();
+        params.textureMinFilter = Texture.TextureFilter.Nearest;
+        params.textureMagFilter = Texture.TextureFilter.Nearest;
+
+        map = new TmxMapLoader().load("map/untitled.tmx", params);
+        mapRenderer = new OrthogonalTiledMapRenderer(map);
+        scheduleController = new ScheduleController(V_WIDTH, V_HEIGHT);
     }
 
     @Override
     public void render(float delta) {
-        mangoTree.update(delta, player);
-
         if (!isInventoryOpen) {
-            if (Gdx.input.isKeyJustPressed(Input.Keys.E)) {
-                isInventoryOpen = true;
-                inventoryController.openInventoryOnly();
-            } else if (mangoTree.isPlayerInRange && Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
-                isInventoryOpen = true;
-                inventoryController.openHarvestMenu();
-            }
-        } else {
-            if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-                isInventoryOpen = false;
-                inventoryController.close();
-            } else if (Gdx.input.isKeyJustPressed(Input.Keys.E)) {
-                if (!inventoryController.isShowTray()) {
+            scheduleController.handleInput(uiViewport);
+        }
+
+        boolean scheduleBlocking = scheduleController.isBlockingGameplay();
+
+        if (!scheduleBlocking) {
+            mangoTree.update(delta, player);
+            merchant.update(delta, player);
+
+            if (!isInventoryOpen) {
+                if (Gdx.input.isKeyJustPressed(Input.Keys.E)) {
+                    isInventoryOpen = true;
+                    if (mangoTree.isPlayerInRange) {
+                        inventoryController.openHarvestMenu();
+                    } else if (merchant.isPlayerInRange) {
+                        inventoryController.openShopMenu();
+                    } else {
+                        inventoryController.openInventoryOnly();
+                    }
+                }
+            } else {
+                if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE) || Gdx.input.isKeyJustPressed(Input.Keys.E)) {
                     isInventoryOpen = false;
                     inventoryController.close();
-                } else {
-                    inventoryController.openInventoryOnly();
                 }
-            } else if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE) && inventoryController.isShowTray()) {
-                isInventoryOpen = false;
-                inventoryController.close();
             }
-        }
 
-        if (!isInventoryOpen) {
-            player.update(delta, obstacles);
-        } else {
-            inventoryController.update(delta);
-        }
+            if (!isInventoryOpen) {
+                player.update(delta, obstacles);
+            } else {
+                inventoryController.update(delta);
+            }
 
-        timeManager.update(delta);
-        guard.update(delta, player);
+            timeManager.update(delta);
+            guard.update(delta, player);
         classRoom.update(delta, player);
         classSession.update(delta);
 
-        if (isInventoryOpen && inventoryController.isShowTray() && !mangoTree.isPlayerInRange) {
-            isInventoryOpen = false;
-            inventoryController.close();
+            if (isInventoryOpen && inventoryController.isShowTray() && !mangoTree.isPlayerInRange) {
+                isInventoryOpen = false;
+                inventoryController.close();
+            }
+            if (isInventoryOpen && inventoryController.isShowShop() && !merchant.isPlayerInRange) {
+                isInventoryOpen = false;
+                inventoryController.close();
+            }
         }
+
+        ScreenUtils.clear(0, 0, 0, 1);
 
         float lerp = 5.0f; // Tốc độ bám theo của camera
         camera.position.x += (player.position.x - camera.position.x) * lerp * delta;
         camera.position.y += (player.position.y - camera.position.y) * lerp * delta;
         camera.update();
 
-        Gdx.gl.glClearColor(0.12f, 0.12f, 0.15f, 1f);
-        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+        float pad = 64f;
+        float viewWidth = camera.viewportWidth * camera.zoom + pad * 2;
+        float viewHeight = camera.viewportHeight * camera.zoom + pad * 2;
+        float viewX = camera.position.x - viewWidth / 2f;
+        float viewY = camera.position.y - viewHeight / 2f;
+
+        mapRenderer.setView(camera.combined, viewX, viewY, viewWidth, viewHeight);
+        mapRenderer.render();
+
+        //Gdx.gl.glClearColor(0.12f, 0.12f, 0.15f, 1f);
+        //Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
         game.shapeRenderer.setProjectionMatrix(camera.combined);
 
         game.shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
-        drawDebugGrid();
+        //drawDebugGrid();
         guard.renderDebug(game.shapeRenderer);
         game.shapeRenderer.end();
 
@@ -133,25 +179,61 @@ public class GameScreen implements Screen {
 
         player.render(game.shapeRenderer);
         mangoTree.render(game.shapeRenderer);
+        merchant.render(game.shapeRenderer);
         guard.renderBody(game.shapeRenderer);
         
         game.shapeRenderer.end();
+
+        game.batch.setProjectionMatrix(camera.combined);
+        game.batch.begin();
+        renderWorldSpritesSorted();
+        game.batch.end();
 
         if (isInventoryOpen) {
             inventoryController.render(game.shapeRenderer, game.batch, game.font);
         }
 
-        game.batch.setProjectionMatrix(camera.combined);
-        game.batch.begin();
-        classRoom.render(game.batch);
-        game.batch.end();
+        if (!isInventoryOpen && !scheduleBlocking) {
+            if (mangoTree.isPlayerInRange) {
+                game.batch.getProjectionMatrix().setToOrtho2D(0, 0, V_WIDTH, V_HEIGHT);
+                game.batch.begin();
+                game.font.setColor(com.badlogic.gdx.graphics.Color.YELLOW);
+                game.font.draw(game.batch, "[E] Hai xoai", V_WIDTH / 2f - 45f, 60f);
+                game.batch.end();
+            } else if (merchant.isPlayerInRange) {
+                game.batch.getProjectionMatrix().setToOrtho2D(0, 0, V_WIDTH, V_HEIGHT);
+                game.batch.begin();
+                game.font.setColor(com.badlogic.gdx.graphics.Color.GOLD);
+                game.font.draw(game.batch, "[E] Cua hang (Ban do)", V_WIDTH / 2f - 80f, 60f);
+                game.batch.end();
+            }
+        }
 
-        game.batch.getProjectionMatrix().setToOrtho2D(0, 0, V_WIDTH, V_HEIGHT);
-        game.batch.begin();
-        game.font.setColor(com.badlogic.gdx.graphics.Color.YELLOW);
-        classSession.renderPrompt(game.batch, game.font, V_WIDTH);
-        if (!isInventoryOpen && mangoTree.isPlayerInRange) {            
-            game.font.draw(game.batch, "[SPACE] Hai xoai", V_WIDTH / 2f - 55f, 60f);
+        hudViewport.apply();
+        game.batch.setProjectionMatrix(hudViewport.getCamera().combined);
+
+        HUD.renderShapes(game.shapeRenderer, player);
+        HUD.renderText(game.batch, game.font, player, timeManager);
+
+        uiViewport.apply();
+        game.shapeRenderer.setProjectionMatrix(uiViewport.getCamera().combined);
+        game.batch.setProjectionMatrix(uiViewport.getCamera().combined);
+        scheduleController.render(game.shapeRenderer, game.batch, game.font);
+    }
+
+    private void renderWorldSpritesSorted() {
+        float[] ys = { mangoTree.positionY, merchant.positionY, player.position.y };
+        Runnable[] draws = {
+                () -> mangoTree.render(game.batch),
+                () -> merchant.render(game.batch),
+                () -> player.render(game.batch)
+        };
+
+        // Draw higher Y first (farther back) and lower Y last (in front)
+        Integer[] order = { 0, 1, 2 };
+        java.util.Arrays.sort(order, (a, b) -> Float.compare(ys[b], ys[a]));
+        for (int idx : order) {
+            draws[idx].run();
         }
         game.batch.end();
 
@@ -176,7 +258,12 @@ public class GameScreen implements Screen {
 
     @Override
     public void resize(int width, int height) {
+
+        hudViewport.update(width, height, true);
         viewport.update(width, height);
+        if (uiViewport != null) {
+            uiViewport.update(width, height, true);
+        }
         if (inventoryController != null) {
             inventoryController.resize(width, height);
         }
@@ -196,6 +283,12 @@ public class GameScreen implements Screen {
 
     @Override
     public void dispose() {
+        player.dispose();
+        mangoTree.dispose();
+        merchant.dispose();
+        map.dispose();
+        mapRenderer.dispose();
+        
         classRoom.dispose();
     }
 }

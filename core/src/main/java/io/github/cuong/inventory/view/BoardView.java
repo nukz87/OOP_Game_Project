@@ -1,7 +1,10 @@
 package io.github.cuong.inventory.view;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import io.github.cuong.inventory.asset.AssetLoader;
 import io.github.cuong.inventory.config.GameConfig;
 import io.github.cuong.inventory.model.Blocks;
 import io.github.cuong.inventory.model.Board;
@@ -13,23 +16,17 @@ public class BoardView {
     private final Color gridBorderColor = new Color(0.18f, 0.18f, 0.25f, 1f);
     private final Color highlightOk = new Color(0.2f, 0.9f, 0.2f, 0.55f);
     private final Color highlightFail = new Color(0.9f, 0.2f, 0.2f, 0.55f);
-    private final Color fixedInnerColor = new Color(0.20f, 0.22f, 0.28f, 1f);
-    private final Color fixedRivetColor = new Color(0.60f, 0.63f, 0.70f, 1f);
 
     public BoardView(Board boardLogic) {
         this.boardLogic = boardLogic;
     }
 
-    public BoardView(Board boardLogic, ShapeRenderer ignored) {
-        this.boardLogic = boardLogic;
-    }
-
-    // Vẽ bàn cờ bình thường (không highlight)
+    // Vẽ bàn cờ bình thường (không highlight) - chỉ vẽ nền và lưới
     public void draw(ShapeRenderer shapeRenderer) {
         drawWithHighlight(shapeRenderer, -1, -1, null, false);
     }
 
-    // Vẽ bàn cờ kèm highlight khi đang kéo khối
+    // Vẽ bàn cờ kèm highlight khi đang kéo khối - chỉ vẽ nền, lưới và highlight
     public void drawWithHighlight(ShapeRenderer shapeRenderer,
             int hoverRow, int hoverCol,
             Blocks hoverBlock, boolean canPlace) {
@@ -37,64 +34,47 @@ public class BoardView {
         int rows = boardLogic.getHeight();
         int cols = boardLogic.getWidth();
 
-        // 1. Viền nền bàn cờ
+        // 1. Viền nền chỉ vẽ cho các ô mở (các ô bị khóa/bỏ đi sẽ trong suốt hoàn toàn)
         shapeRenderer.setColor(gridBorderColor);
-        shapeRenderer.rect(
-                GameConfig.BOARD_START_X - 4,
-                GameConfig.BOARD_START_Y - 4,
-                cols * GameConfig.CELL_SIZE + 8,
-                rows * GameConfig.CELL_SIZE + 8);
-
-        // 2. Vẽ từng ô
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
+                PlacedBlock pb = boardLogic.getBlockAt(r, c);
+                if (pb != null && pb.isFixed()) {
+                    continue;
+                }
+                float x = cellPixelX(c);
+                float y = cellPixelY(r);
+                shapeRenderer.rect(
+                        x - 3f,
+                        y - 3f,
+                        GameConfig.CELL_SIZE + 6f,
+                        GameConfig.CELL_SIZE + 6f);
+            }
+        }
+
+        // 2. Vẽ từng ô nền (bỏ qua hoàn toàn các ô cố định/bị khóa để giữ trong suốt)
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                PlacedBlock pb = boardLogic.getBlockAt(r, c);
+                if (pb != null && pb.isFixed()) {
+                    continue;
+                }
+
                 float x = cellPixelX(c);
                 float y = cellPixelY(r);
 
                 Color cellColor = grid[r][c];
-                PlacedBlock pb = boardLogic.getBlockAt(r, c);
-                boolean isFixed = (pb != null && pb.isFixed());
-
-                if (cellColor == null) {
-                    shapeRenderer.setColor(emptyCellColor);
-                    shapeRenderer.rect(
-                            x + GameConfig.CELL_GAP / 2f,
-                            y + GameConfig.CELL_GAP / 2f,
-                            GameConfig.CELL_SIZE - GameConfig.CELL_GAP,
-                            GameConfig.CELL_SIZE - GameConfig.CELL_GAP);
-                } else {
-                    shapeRenderer.setColor(cellColor);
-                    shapeRenderer.rect(
-                            x + GameConfig.CELL_GAP / 2f,
-                            y + GameConfig.CELL_GAP / 2f,
-                            GameConfig.CELL_SIZE - GameConfig.CELL_GAP,
-                            GameConfig.CELL_SIZE - GameConfig.CELL_GAP);
-
-                    // Nếu là block cố định: vẽ lõi chìm và 4 đinh tán góc tạo hiệu ứng chướng ngại
-                    // vật vững chắc
-                    if (isFixed) {
-                        shapeRenderer.setColor(fixedInnerColor);
-                        float innerGap = 6f;
-                        shapeRenderer.rect(
-                                x + GameConfig.CELL_GAP / 2f + innerGap,
-                                y + GameConfig.CELL_GAP / 2f + innerGap,
-                                GameConfig.CELL_SIZE - GameConfig.CELL_GAP - innerGap * 2,
-                                GameConfig.CELL_SIZE - GameConfig.CELL_GAP - innerGap * 2);
-
-                        shapeRenderer.setColor(fixedRivetColor);
-                        float rSize = 3f;
-                        float pad = 4f;
-                        shapeRenderer.rect(x + pad, y + pad, rSize, rSize);
-                        shapeRenderer.rect(x + GameConfig.CELL_SIZE - pad - rSize, y + pad, rSize, rSize);
-                        shapeRenderer.rect(x + pad, y + GameConfig.CELL_SIZE - pad - rSize, rSize, rSize);
-                        shapeRenderer.rect(x + GameConfig.CELL_SIZE - pad - rSize,
-                                y + GameConfig.CELL_SIZE - pad - rSize, rSize, rSize);
-                    }
-                }
+                shapeRenderer.setColor(cellColor == null ? emptyCellColor : cellColor);
+                shapeRenderer.rect(
+                        x + GameConfig.CELL_GAP / 2f,
+                        y + GameConfig.CELL_GAP / 2f,
+                        GameConfig.CELL_SIZE - GameConfig.CELL_GAP,
+                        GameConfig.CELL_SIZE - GameConfig.CELL_GAP);
             }
         }
 
-        // 3. Overlay highlight ô sẽ đặt khối
+        // 3. Overlay highlight ô sẽ đặt khối (vẫn dùng ShapeRenderer cho highlight tạm
+        // thời)
         if (hoverBlock != null) {
             boolean[][] shape = hoverBlock.getShape();
             Color hlColor = canPlace ? highlightOk : highlightFail;
@@ -110,6 +90,66 @@ public class BoardView {
                                     cellPixelY(tr) + GameConfig.CELL_GAP / 2f,
                                     GameConfig.CELL_SIZE - GameConfig.CELL_GAP,
                                     GameConfig.CELL_SIZE - GameConfig.CELL_GAP);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Vẽ các khối đã đặt (placed blocks) với SpriteBatch và textures
+    public void drawPlacedBlocks(SpriteBatch batch) {
+        float cellSize = GameConfig.CELL_SIZE;
+        float gap = GameConfig.CELL_GAP;
+
+        for (PlacedBlock pb : boardLogic.getPlacedBlocks()) {
+            if (pb.isFixed()) {
+                continue; // Khối cố định đã được vẽ với ShapeRenderer ở nền
+            }
+
+            Blocks block = pb.getBlock();
+            String textureName = block.getTextureName();
+            TextureRegion region = textureName != null
+                    ? AssetLoader.getInstance().getTextureRegion(textureName, block.getRotation())
+                    : null;
+
+            if (region == null) {
+                region = AssetLoader.getInstance().getTextureRegion("block");
+            }
+
+            if (block.isDrawAsWholeShape()) {
+                // Vẽ cả khối dưới dạng 1 texture bao trùm
+                int blockRows = block.getRows();
+                int blockCols = block.getCols();
+                float totalWidth = blockCols * cellSize;
+                float totalHeight = blockRows * cellSize;
+
+                float x = cellPixelX(pb.getCol());
+                float y = cellPixelY(pb.getRow() + blockRows - 1);
+
+                batch.draw(region,
+                        x + gap / 2f,
+                        y + gap / 2f,
+                        totalWidth - gap,
+                        totalHeight - gap);
+            } else {
+                // Vẽ từng ô gạch con
+                boolean[][] shape = block.getShape();
+                float drawSize = cellSize - gap;
+                int blockRows = block.getRows();
+                int blockCols = block.getCols();
+
+                for (int br = 0; br < blockRows; br++) {
+                    for (int bc = 0; bc < blockCols; bc++) {
+                        if (shape[br][bc]) {
+                            float x = cellPixelX(pb.getCol() + bc);
+                            float y = cellPixelY(pb.getRow() + br);
+
+                            batch.draw(region,
+                                    x + gap / 2f,
+                                    y + gap / 2f,
+                                    drawSize,
+                                    drawSize);
                         }
                     }
                 }
