@@ -48,12 +48,16 @@ public class BlocksManager {
         shapePool.add(new Blocks(bar3, Color.ROYAL, "bar3", false, 0, 40));
     }
 
-    public void generateCurBlock() {
+    public Blocks createRandomBlock() {
         if (shapePool.isEmpty()) {
             initShapePool();
         }
         int index = random.nextInt(shapePool.size());
-        this.curBlock = shapePool.get(index);
+        return shapePool.get(index);
+    }
+
+    public void generateCurBlock() {
+        this.curBlock = createRandomBlock();
     }
 
     public Blocks getCurBlock() {

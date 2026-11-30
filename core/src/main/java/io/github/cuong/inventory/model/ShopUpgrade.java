@@ -5,7 +5,8 @@ import com.badlogic.gdx.graphics.Color;
 public class ShopUpgrade {
     public enum Type {
         STAMINA,
-        INVENTORY_LAYOUT
+        INVENTORY_LAYOUT,
+        HARVEST_SPEED
     }
 
     private final String id;
@@ -16,20 +17,26 @@ public class ShopUpgrade {
     private final Color color;
     private final float staminaBonus;
     private final int templateIndex;
+    private final float harvestSpeedBonus;
     private boolean purchased = false;
 
     public static ShopUpgrade createStaminaUpgrade(String id, String name, String description,
                                                    int price, Color color, float staminaBonus) {
-        return new ShopUpgrade(id, name, description, price, Type.STAMINA, color, staminaBonus, -1);
+        return new ShopUpgrade(id, name, description, price, Type.STAMINA, color, staminaBonus, -1, 0f);
     }
 
     public static ShopUpgrade createInventoryUpgrade(String id, String name, String description,
                                                      int price, Color color, int templateIndex) {
-        return new ShopUpgrade(id, name, description, price, Type.INVENTORY_LAYOUT, color, 0f, templateIndex);
+        return new ShopUpgrade(id, name, description, price, Type.INVENTORY_LAYOUT, color, 0f, templateIndex, 0f);
+    }
+
+    public static ShopUpgrade createHarvestSpeedUpgrade(String id, String name, String description,
+                                                        int price, Color color, float harvestSpeedBonus) {
+        return new ShopUpgrade(id, name, description, price, Type.HARVEST_SPEED, color, 0f, -1, harvestSpeedBonus);
     }
 
     private ShopUpgrade(String id, String name, String description, int price,
-                        Type type, Color color, float staminaBonus, int templateIndex) {
+                        Type type, Color color, float staminaBonus, int templateIndex, float harvestSpeedBonus) {
         this.id = id;
         this.name = name;
         this.description = description;
@@ -38,6 +45,7 @@ public class ShopUpgrade {
         this.color = color;
         this.staminaBonus = staminaBonus;
         this.templateIndex = templateIndex;
+        this.harvestSpeedBonus = harvestSpeedBonus;
     }
 
     public String getId() {
@@ -70,6 +78,10 @@ public class ShopUpgrade {
 
     public int getTemplateIndex() {
         return templateIndex;
+    }
+
+    public float getHarvestSpeedBonus() {
+        return harvestSpeedBonus;
     }
 
     public boolean isPurchased() {
