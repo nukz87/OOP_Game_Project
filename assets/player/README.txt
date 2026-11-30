@@ -13,11 +13,10 @@
    - idle_3.png
 
 2. Walk (4 hướng x 4 frame = 16 file):
-   assets/player/walk/
-   - walk_up_0.png .. walk_up_3.png
-   - walk_right_0.png .. walk_right_3.png
-   - walk_down_0.png .. walk_down_3.png
-   - walk_left_0.png .. walk_left_3.png
+   assets/player/walk/up/    -> walk_up_0.png .. walk_up_3.png
+   assets/player/walk/right/ -> walk_right_0.png .. walk_right_3.png
+   assets/player/walk/down/  -> walk_down_0.png .. walk_down_3.png
+   assets/player/walk/left/  -> walk_left_0.png .. walk_left_3.png
 
 3. Run (4 hướng x 4 frame = 16 file):
    assets/player/run/
