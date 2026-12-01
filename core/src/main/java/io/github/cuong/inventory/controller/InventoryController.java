@@ -19,6 +19,9 @@ import io.github.cuong.inventory.model.InventoryTemplate;
 import io.github.cuong.inventory.model.InventoryTemplates;
 import io.github.cuong.inventory.model.PlacedBlock;
 import io.github.cuong.inventory.model.ShopUpgrade;
+import io.github.cuong.inventory.model.StudyMaterial;
+import io.github.cuong.schedule.model.ScheduleManager;
+import io.github.cuong.schedule.model.SubjectGrade;
 import io.github.cuong.inventory.view.BoardView;
 import io.github.cuong.inventory.view.HarvestMinigameView;
 import io.github.cuong.inventory.view.ShopView;
@@ -50,8 +53,10 @@ public class InventoryController {
     // Trạng thái hover và thông báo bán/mua hàng
     private PlacedBlock hoveredBlock = null;
     private ShopUpgrade hoveredUpgrade = null;
+    private StudyMaterial hoveredMaterial = null;
     private ShopView.ShopTab currentShopTab = ShopView.ShopTab.SELL;
     private final List<ShopUpgrade> shopUpgrades = new ArrayList<>();
+    private final List<StudyMaterial> studyMaterials = new ArrayList<>();
     private String notificationText = null;
     private Color notificationColor = Color.GREEN;
     private float notificationTimer = 0f;
@@ -93,6 +98,7 @@ public class InventoryController {
         this.harvestMinigameView = new HarvestMinigameView();
         this.shopView = new ShopView();
         initShopUpgrades();
+        initStudyMaterials();
     }
 
     public void setPlayer(Player player) {
@@ -134,6 +140,49 @@ public class InventoryController {
         this.currentShopTab = ShopView.ShopTab.SELL;
         this.hoveredBlock = null;
         this.hoveredUpgrade = null;
+        this.hoveredMaterial = null;
+    }
+
+    // Khoi tao 6 tai lieu on thi tuong ung 6 mon hoc (Giai tich I -> Vat ly DC II)
+    private void initStudyMaterials() {
+        studyMaterials.clear();
+        int[] prices = { 250, 250, 250, 200, 150, 250 };
+        for (int i = 0; i < ScheduleManager.SUBJECTS.length && i < prices.length; i++) {
+            ScheduleManager.SubjectInfo info = ScheduleManager.SUBJECTS[i];
+            studyMaterials.add(new StudyMaterial(i, "TL: " + info.shortName, prices[i], info.badgeColor));
+        }
+    }
+
+    // Mua tai lieu bang vang va tang 1 bac diem cho mon hoc tuong ung
+    public boolean buyStudyMaterial(StudyMaterial mat) {
+        if (mat == null || player == null) {
+            return false;
+        }
+        SubjectGrade sg = player.getSubjectGrade(mat.getSubjectIndex());
+        if (sg == null) {
+            return false;
+        }
+        // Chan mua neu diem mon nay da dat muc cao nhat (A)
+        if (sg.isMaxGrade()) {
+            notificationText = sg.getShortName() + " da dat diem A!";
+            notificationColor = Color.YELLOW;
+            notificationTimer = 2.0f;
+            return false;
+        }
+        // Kiem tra nguoi choi co du vang khong
+        if (player.gold < mat.getPrice()) {
+            notificationText = "Khong du vang! (" + mat.getPrice() + " G)";
+            notificationColor = Color.RED;
+            notificationTimer = 2.0f;
+            return false;
+        }
+        // Tru vang, tang bac diem va hien thong bao
+        player.gold -= mat.getPrice();
+        sg.increaseGrade();
+        notificationText = "Diem " + sg.getShortName() + " -> " + sg.getGrade().getLabel() + "!";
+        notificationColor = Color.GREEN;
+        notificationTimer = 2.5f;
+        return true;
     }
 
     private void initShopUpgrades() {
@@ -280,9 +329,11 @@ public class InventoryController {
             if (currentShopTab == ShopView.ShopTab.SELL) {
                 boolean isHoveringShop = isDropOnShop(mouseX, mouseY, selectedShapeView);
                 shopView.drawBackground(shapeRenderer, isHoveringShop, hoveredBlock);
-            } else {
+            } else if (currentShopTab == ShopView.ShopTab.UPGRADE) {
                 shopView.drawUpgradeInfoBackground(shapeRenderer, hoveredUpgrade);
                 shopView.drawShelvesShapes(shapeRenderer, shopUpgrades, hoveredUpgrade);
+            } else {
+                shopView.drawMaterialsShapes(shapeRenderer, studyMaterials, hoveredMaterial);
             }
         } else if (showTray) {
             if (harvestMinigameView.isActive()) {
@@ -309,10 +360,13 @@ public class InventoryController {
             if (currentShopTab == ShopView.ShopTab.SELL) {
                 shopView.drawTextAndAvatar(batch, font, hoveredBlock, player != null ? player.gold : 0,
                         notificationText, notificationTimer, notificationColor);
-            } else {
+            } else if (currentShopTab == ShopView.ShopTab.UPGRADE) {
                 shopView.drawUpgradeInfoText(batch, font, hoveredUpgrade,
                         notificationText, notificationTimer, notificationColor);
                 shopView.drawShelvesText(batch, font, shopUpgrades);
+            } else {
+                shopView.drawMaterialsText(batch, font, studyMaterials, hoveredMaterial, player,
+                        notificationText, notificationTimer, notificationColor);
             }
         } else if (showTray) {
             harvestMinigameView.drawText(batch, font);
@@ -347,8 +401,10 @@ public class InventoryController {
         if (showShop) {
             if (currentShopTab == ShopView.ShopTab.SELL) {
                 font.draw(batch, "[Chuot Phai / Keo vao Shop] Ban   [TAB] Doi tab   [E / ESC] Dong", 15f, 30f);
-            } else {
+            } else if (currentShopTab == ShopView.ShopTab.UPGRADE) {
                 font.draw(batch, "[Chuot Phai] Mua nang cap   [TAB] Doi tab   [E / ESC] Dong", 15f, 30f);
+            } else {
+                font.draw(batch, "[Chuot Phai] Mua tai lieu   [TAB] Doi tab   [E / ESC] Dong", 15f, 30f);
             }
         } else if (showTray) {
             if (harvestMinigameView.isActive()) {
@@ -377,12 +433,12 @@ public class InventoryController {
         // Cap nhat khoi / nang cap duoc hover khi o che do Shop
         hoveredBlock = null;
         hoveredUpgrade = null;
+        hoveredMaterial = null;
         if (showShop) {
             if (Gdx.input.isKeyJustPressed(Input.Keys.TAB)) {
                 cancelDrag();
-                currentShopTab = (currentShopTab == ShopView.ShopTab.SELL)
-                        ? ShopView.ShopTab.UPGRADE
-                        : ShopView.ShopTab.SELL;
+                ShopView.ShopTab[] tabs = ShopView.ShopTab.values();
+                currentShopTab = tabs[(currentShopTab.ordinal() + 1) % tabs.length];
                 return;
             }
             if (Gdx.input.justTouched()) {
@@ -401,6 +457,14 @@ public class InventoryController {
                 if (Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT) && hoveredUpgrade != null) {
                     buyUpgrade(hoveredUpgrade);
                     hoveredUpgrade = null;
+                }
+                return;
+            }
+            // Xu ly hover va chuot phai mua tai lieu o Tab 3 (TAI LIEU)
+            if (currentShopTab == ShopView.ShopTab.TAB3) {
+                hoveredMaterial = shopView.getMaterialAt(mouseX, mouseY, studyMaterials);
+                if (Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT) && hoveredMaterial != null) {
+                    buyStudyMaterial(hoveredMaterial);
                 }
                 return;
             }

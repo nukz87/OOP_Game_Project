@@ -7,6 +7,11 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Vector2;
+import io.github.cuong.schedule.model.ScheduleManager;
+import io.github.cuong.schedule.model.SubjectGrade;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public class Player {
     public Vector2 position;
@@ -35,11 +40,36 @@ public class Player {
     public Direction4 facingDirection = Direction4.DOWN;
     private float stationaryTimer = 0f;
     private final PlayerAnimator animator;
+    // Bang diem thi cua 6 mon hoc (tat ca bat dau tu muc D)
+    private final List<SubjectGrade> subjectGrades = new ArrayList<>();
 
     public Player(float startX, float startY) {
         this.position = new Vector2(startX, startY);
         this.hitbox = new Rectangle(position.x, position.y, width, height);
         this.animator = new PlayerAnimator();
+        initSubjectGrades();
+    }
+
+    // Khoi tao diem D cho tung mon trong ScheduleManager.SUBJECTS
+    private void initSubjectGrades() {
+        subjectGrades.clear();
+        for (int i = 0; i < ScheduleManager.SUBJECTS.length; i++) {
+            ScheduleManager.SubjectInfo info = ScheduleManager.SUBJECTS[i];
+            subjectGrades.add(new SubjectGrade(i, info.name, info.shortName));
+        }
+    }
+
+    // Lay toan bo danh sach diem (chi doc)
+    public List<SubjectGrade> getSubjectGrades() {
+        return Collections.unmodifiableList(subjectGrades);
+    }
+
+    // Lay doi tuong diem cua 1 mon theo chi so
+    public SubjectGrade getSubjectGrade(int subjectIndex) {
+        if (subjectIndex < 0 || subjectIndex >= subjectGrades.size()) {
+            return null;
+        }
+        return subjectGrades.get(subjectIndex);
     }
 
     public void update(float delta) {
