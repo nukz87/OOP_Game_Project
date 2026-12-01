@@ -22,6 +22,7 @@ import io.github.cuong.Main;
 import io.github.cuong.entities.Player;
 import io.github.cuong.entities.Guard;
 import io.github.cuong.managers.TimeManager;
+import io.github.cuong.objects.LuckyMan;
 import io.github.cuong.objects.MangoTree;
 import io.github.cuong.objects.Merchant;
 import io.github.cuong.ui.GradeOverlayView;
@@ -41,6 +42,7 @@ public class GameScreen implements Screen {
     private TimeManager timeManager;
     private MangoTree mangoTree;
     private Merchant merchant;
+    private LuckyMan luckyMan;
     private Guard guard;
     private HUD HUD;
     // View nut [Y] BANG DIEM va popup bang diem hoc phan
@@ -80,6 +82,7 @@ public class GameScreen implements Screen {
         timeManager = new TimeManager();
         mangoTree = new MangoTree(V_WIDTH / 2f, V_HEIGHT / 2f + 40, 30f, 30f);
         merchant = new Merchant(V_WIDTH / 2f + 85f, V_HEIGHT / 2f + 40f, 30f, 30f);
+        luckyMan = new LuckyMan(V_WIDTH / 2f - 85f, V_HEIGHT / 2f + 40f, 30f, 30f);
         guard = new Guard(V_WIDTH / 2f - 200f, V_HEIGHT / 2f);
         HUD = new HUD(V_WIDTH, V_HEIGHT);
 
@@ -128,15 +131,27 @@ public class GameScreen implements Screen {
         if (!gameplayBlocked) {
             mangoTree.update(delta, player);
             merchant.update(delta, player);
+            luckyMan.update(delta, player);
 
-            if (!isInventoryOpen) {
+            if (luckyMan.isOpen()) {
+                if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE) || Gdx.input.isKeyJustPressed(Input.Keys.E)
+                        || !luckyMan.isPlayerInRange) {
+                    luckyMan.close();
+                } else {
+                    luckyMan.handleInput(uiViewport, player);
+                }
+            } else if (!isInventoryOpen) {
                 if (Gdx.input.isKeyJustPressed(Input.Keys.E)) {
-                    isInventoryOpen = true;
                     if (mangoTree.isPlayerInRange) {
+                        isInventoryOpen = true;
                         inventoryController.openHarvestMenu();
                     } else if (merchant.isPlayerInRange) {
+                        isInventoryOpen = true;
                         inventoryController.openShopMenu();
+                    } else if (luckyMan.isPlayerInRange) {
+                        luckyMan.open(player);
                     } else {
+                        isInventoryOpen = true;
                         inventoryController.openInventoryOnly();
                     }
                 }
@@ -147,14 +162,22 @@ public class GameScreen implements Screen {
                 }
             }
 
-            if (!isInventoryOpen) {
+            if (!isInventoryOpen && !luckyMan.isOpen()) {
                 player.update(delta);
-            } else {
+            } else if (isInventoryOpen) {
                 inventoryController.update(delta);
             }
 
             timeManager.update(delta);
             guard.update(delta, player);
+            if (guard.playerCatched) {
+                inventoryController.clearInventory();
+                luckyMan.close();
+                if (isInventoryOpen) {
+                    isInventoryOpen = false;
+                    inventoryController.close();
+                }
+            }
 
             if (isInventoryOpen && inventoryController.isShowTray() && !mangoTree.isPlayerInRange) {
                 isInventoryOpen = false;
@@ -196,6 +219,7 @@ public class GameScreen implements Screen {
         player.render(game.shapeRenderer);
         mangoTree.render(game.shapeRenderer);
         merchant.render(game.shapeRenderer);
+        luckyMan.render(game.shapeRenderer);
         guard.renderBody(game.shapeRenderer);
         game.shapeRenderer.end();
 
@@ -206,9 +230,11 @@ public class GameScreen implements Screen {
 
         if (isInventoryOpen) {
             inventoryController.render(game.shapeRenderer, game.batch, game.font);
+        } else if (luckyMan.isOpen()) {
+            luckyMan.renderUI(game.shapeRenderer, game.batch, game.font, uiViewport, player);
         }
 
-        if (!isInventoryOpen && !gameplayBlocked) {
+        if (!isInventoryOpen && !luckyMan.isOpen() && !gameplayBlocked) {
             if (mangoTree.isPlayerInRange) {
                 game.batch.getProjectionMatrix().setToOrtho2D(0, 0, V_WIDTH, V_HEIGHT);
                 game.batch.begin();
@@ -221,6 +247,12 @@ public class GameScreen implements Screen {
                 game.font.setColor(com.badlogic.gdx.graphics.Color.GOLD);
                 game.font.draw(game.batch, "[E] Cua hang (Ban do)", V_WIDTH / 2f - 80f, 60f);
                 game.batch.end();
+            } else if (luckyMan.isPlayerInRange) {
+                game.batch.getProjectionMatrix().setToOrtho2D(0, 0, V_WIDTH, V_HEIGHT);
+                game.batch.begin();
+                game.font.setColor(com.badlogic.gdx.graphics.Color.MAGENTA);
+                game.font.draw(game.batch, "[E] Lucky Man (Ca cuoc)", V_WIDTH / 2f - 82f, 60f);
+                game.batch.end();
             }
         }
 
@@ -229,6 +261,13 @@ public class GameScreen implements Screen {
 
         HUD.renderShapes(game.shapeRenderer, player);
         HUD.renderText(game.batch, game.font, player, timeManager);
+
+        if (guard.isPlayerDetected() && !scheduleBlocking) {
+            alertPulseTime += delta;
+            renderGuardAlert();
+        } else {
+            alertPulseTime = 0f;
+        }
 
         uiViewport.apply();
         game.shapeRenderer.setProjectionMatrix(uiViewport.getCamera().combined);
@@ -265,16 +304,45 @@ public class GameScreen implements Screen {
         }
     }
 
+    private float alertPulseTime = 0f;
+
+    private void renderGuardAlert() {
+        float alertX = hudViewport.getWorldWidth() - 100f;
+        float alertY = hudViewport.getWorldHeight() / 2f;
+        float pulse = 1f + 0.08f * com.badlogic.gdx.math.MathUtils.sin(alertPulseTime * 8f);
+
+        com.badlogic.gdx.Gdx.gl.glEnable(com.badlogic.gdx.graphics.GL20.GL_BLEND);
+        com.badlogic.gdx.Gdx.gl.glBlendFunc(com.badlogic.gdx.graphics.GL20.GL_SRC_ALPHA,
+                com.badlogic.gdx.graphics.GL20.GL_ONE_MINUS_SRC_ALPHA);
+
+        game.shapeRenderer.setProjectionMatrix(hudViewport.getCamera().combined);
+        game.shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+
+        // Dark circular backdrop + red outer ring
+        game.shapeRenderer.setColor(0.95f, 0.15f, 0.15f, 0.9f);
+        game.shapeRenderer.circle(alertX, alertY, 42f * pulse, 32);
+        game.shapeRenderer.setColor(0.12f, 0.06f, 0.06f, 0.92f);
+        game.shapeRenderer.circle(alertX, alertY, 36f * pulse, 32);
+
+        // Red exclamation mark (!)
+        game.shapeRenderer.setColor(com.badlogic.gdx.graphics.Color.RED);
+        game.shapeRenderer.rect(alertX - 6f * pulse, alertY - 5f * pulse, 12f * pulse, 32f * pulse);
+        game.shapeRenderer.circle(alertX, alertY - 19f * pulse, 7f * pulse, 20);
+
+        game.shapeRenderer.end();
+    }
+
     private void renderWorldSpritesSorted() {
-        float[] ys = { mangoTree.positionY, merchant.positionY, player.position.y };
+        float[] ys = { mangoTree.positionY, merchant.positionY, luckyMan.positionY, player.position.y };
         Runnable[] draws = {
                 () -> mangoTree.render(game.batch),
                 () -> merchant.render(game.batch),
+                () -> luckyMan.render(game.batch),
                 () -> player.render(game.batch)
         };
 
         // Draw higher Y first (farther back) and lower Y last (in front)
-        Integer[] order = { 0, 1, 2 };
+        Integer[] order = { 0, 1, 2, 3 };
         java.util.Arrays.sort(order, (a, b) -> Float.compare(ys[b], ys[a]));
         for (int idx : order) {
             draws[idx].run();
@@ -325,6 +393,7 @@ public class GameScreen implements Screen {
         player.dispose();
         mangoTree.dispose();
         merchant.dispose();
+        luckyMan.dispose();
         map.dispose();
         mapRenderer.dispose();
         
