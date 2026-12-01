@@ -20,7 +20,6 @@ import io.github.cuong.inventory.model.InventoryTemplates;
 import io.github.cuong.inventory.model.PlacedBlock;
 import io.github.cuong.inventory.model.ShopUpgrade;
 import io.github.cuong.inventory.view.BoardView;
-import io.github.cuong.inventory.view.ButtonView;
 import io.github.cuong.inventory.view.HarvestMinigameView;
 import io.github.cuong.inventory.view.ShopView;
 import io.github.cuong.entities.Player;
@@ -37,7 +36,6 @@ public class InventoryController {
     private BoardView boardView;
     private BlocksManager blocksManager;
     private TrayView trayView;
-    private ButtonView nextPieceButton;
     private HarvestMinigameView harvestMinigameView;
     private ShopView shopView;
 
@@ -95,10 +93,6 @@ public class InventoryController {
         this.harvestMinigameView = new HarvestMinigameView();
         this.shopView = new ShopView();
         initShopUpgrades();
-        this.nextPieceButton = new ButtonView(
-                HarvestMinigameView.BUTTON_X, HarvestMinigameView.BUTTON_Y,
-                HarvestMinigameView.BUTTON_WIDTH, HarvestMinigameView.BUTTON_HEIGHT,
-                "HAI XOAI [SPACE]");
     }
 
     public void setPlayer(Player player) {
@@ -125,7 +119,7 @@ public class InventoryController {
         syncTemplateWithPlayer();
         blocksManager.setCurBlock(null);
         trayView.clear();
-        harvestMinigameView.reset();
+        harvestMinigameView.startRound(blocksManager.createRandomBlock());
         this.showBoard = true;
         this.showTray = true;
         this.showShop = false;
@@ -157,6 +151,8 @@ public class InventoryController {
             shopUpgrades.add(ShopUpgrade.createInventoryUpgrade(
                     "inv_2", "TUI LON (8x8)", "Mo rong full 64 o", 250, new Color(0.95f, 0.75f, 0.2f, 1f), 2));
         }
+        shopUpgrades.add(ShopUpgrade.createHarvestSpeedUpgrade(
+                "harv_1", "HAI NHANH +40%", "Tang toc do thanh hai xoai", 100, new Color(0.35f, 0.9f, 0.45f, 1f), 0.14f));
     }
 
     public boolean buyUpgrade(ShopUpgrade upg) {
@@ -183,6 +179,9 @@ public class InventoryController {
             } else {
                 notificationText = "Da mua (giu tui cap cao hon)!";
             }
+        } else if (upg.getType() == ShopUpgrade.Type.HARVEST_SPEED) {
+            harvestMinigameView.addHarvestSpeedBonus(upg.getHarvestSpeedBonus());
+            notificationText = "Da mua " + upg.getName() + "!";
         }
         upg.setPurchased(true);
         notificationColor = Color.GREEN;
@@ -230,23 +229,16 @@ public class InventoryController {
         return false;
     }
 
-    private void spawnNextBlock() {
-        blocksManager.generateCurBlock();
-        trayView.updateTray(blocksManager.getCurBlock());
-    }
-
-    private void attemptHarvest() {
-        if (harvestMinigameView.tryHarvest()) {
-            spawnNextBlock();
-        }
-    }
-
     public void update(float delta) {
         if (notificationTimer > 0f) {
             notificationTimer -= delta;
         }
-        if (showTray) {
-            harvestMinigameView.update(delta);
+        if (showTray && harvestMinigameView.isActive()) {
+            if (harvestMinigameView.update(delta)) {
+                Blocks harvested = harvestMinigameView.getPendingBlock();
+                blocksManager.setCurBlock(harvested);
+                trayView.updateTray(harvested);
+            }
         }
         handleInput();
     }
@@ -293,8 +285,11 @@ public class InventoryController {
                 shopView.drawShelvesShapes(shapeRenderer, shopUpgrades, hoveredUpgrade);
             }
         } else if (showTray) {
-            harvestMinigameView.drawShapes(shapeRenderer);
-            nextPieceButton.drawShape(shapeRenderer);
+            if (harvestMinigameView.isActive()) {
+                harvestMinigameView.drawShapes(shapeRenderer);
+            } else {
+                trayView.drawBackground(shapeRenderer);
+            }
         }
 
         shapeRenderer.end();
@@ -321,8 +316,9 @@ public class InventoryController {
             }
         } else if (showTray) {
             harvestMinigameView.drawText(batch, font);
-            trayView.drawShapes(batch);
-            nextPieceButton.drawText(batch, font);
+            if (!harvestMinigameView.isActive()) {
+                trayView.drawShapes(batch);
+            }
         }
 
         // 3. Vẽ khối đang được kéo nằm trên cùng (lớp trên hết)
@@ -355,7 +351,11 @@ public class InventoryController {
                 font.draw(batch, "[Chuot Phai] Mua nang cap   [TAB] Doi tab   [E / ESC] Dong", 15f, 30f);
             }
         } else if (showTray) {
-            font.draw(batch, "[SPACE / Nut Hai] Hai xoai   [R] Xoay   [E / ESC] Dong", 15f, 30f);
+            if (harvestMinigameView.isActive()) {
+                font.draw(batch, "[W / S] Di chuyen vong tron   [E / ESC] Dong", 15f, 30f);
+            } else {
+                font.draw(batch, "[Keo vao Inventory] Cat xoai   [R] Xoay   [E / ESC] Dong", 15f, 30f);
+            }
         } else {
             font.draw(batch, "[R] Rotate   [E / ESC] Close", 15f, 30f);
         }
@@ -437,11 +437,6 @@ public class InventoryController {
             return;
         }
 
-        // An SPACE de thu hai xoai khi thanh quay qua vung xanh
-        if (showTray && selectedShapeView == null && Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
-            attemptHarvest();
-        }
-
         // Xoay khối bằng phím R
         if (Gdx.input.isKeyJustPressed(Input.Keys.R)) {
             if (selectedShapeView != null) {
@@ -474,14 +469,8 @@ public class InventoryController {
         }
 
         if (Gdx.input.justTouched()) {
-            // 1. Ấn nút hái xoài (chỉ khi phần Tray & Button đang hiển thị)
-            if (showTray && nextPieceButton.isTouched(mouseX, mouseY)) {
-                attemptHarvest();
-                return;
-            }
-
-            // 2. Kéo khối từ khay bên trái (chỉ khi phần Tray & Button đang hiển thị)
-            if (showTray) {
+            // 1. Kéo khối từ khay bên trái (chỉ khi phần Tray đang hiển thị và đã hái xong)
+            if (showTray && !harvestMinigameView.isActive()) {
                 ShapeView touched = trayView.getTouchedShape(mouseX, mouseY);
                 if (touched != null) {
                     selectedShapeView = touched;
@@ -541,12 +530,15 @@ public class InventoryController {
                 if (showBoard && board.canPlace(blockLogic, targetRow, targetCol)) {
                     board.placeBlock(blockLogic, targetRow, targetCol);
 
-                    // Nếu đang kéo từ khay → xóa khay; nếu từ bàn cờ → khối đã bị nhấc rồi
+                    // Nếu đang kéo từ khay → xóa khay và bắt đầu lượt hái mới
                     if (draggedPlacedBlock == null) {
                         blocksManager.setCurBlock(null);
                         trayView.clear();
                         if (player != null) {
                             player.updateMango();
+                        }
+                        if (showTray) {
+                            harvestMinigameView.startRound(blocksManager.createRandomBlock());
                         }
                     }
                 } else {
@@ -636,7 +628,9 @@ public class InventoryController {
     private void restartGame() {
         board.reset();
         isGameOver = false;
-        spawnNextBlock();
+        blocksManager.setCurBlock(null);
+        trayView.clear();
+        harvestMinigameView.startRound(blocksManager.createRandomBlock());
     }
 
     public void resize(int width, int height) {
