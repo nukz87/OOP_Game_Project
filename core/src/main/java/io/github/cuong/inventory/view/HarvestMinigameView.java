@@ -11,13 +11,11 @@ import io.github.cuong.inventory.model.Blocks;
 
 /**
  * Stardew Valley-style vertical bar harvest minigame:
- * - Main bar contains a randomly moving green zone whose speed/direction scale
- * with mango price.
- * - Player moves a black circle up/down with W/S.
- * - Keeping the black circle inside the green zone fills the secondary progress
- * bar.
- * - When full, both bars hide and the pre-generated mango is placed into the
- * tray.
+ * - Player controls the green zone using SPACE (hold to rise, release to fall).
+ * - Machine moves the red circle randomly with speed/direction scaled by mango price.
+ * - Keeping the red circle inside the green zone fills the secondary progress bar;
+ *   leaving it outside slowly decays progress.
+ * - When full, both bars hide and the pre-generated mango is placed into the tray.
  */
 public class HarvestMinigameView {
     public static final float CENTER_X = 140f;
@@ -33,20 +31,23 @@ public class HarvestMinigameView {
     private static final float PROGRESS_BAR_WIDTH = 18f;
     private static final float PROGRESS_BAR_HEIGHT = BAR_HEIGHT;
 
-    private static final float GREEN_ZONE_HEIGHT = 64f;
+    private static final float GREEN_ZONE_HEIGHT = 84f;
     private static final float CIRCLE_RADIUS = 10f;
-    private static final float PLAYER_MOVE_SPEED = 220f;
+    private static final float BAR_ACCEL = 1400f;
+    private static final float BAR_GRAVITY = 1250f;
+    private static final float MAX_BAR_SPEED = 340f;
     private static final float DEFAULT_HARVEST_FILL_SPEED = 0.35f; // Progress per second
-    private static final float PROGRESS_DECAY_SPEED = 0.18f; // Decay per second when outside green zone
+    private static final float PROGRESS_DECAY_SPEED = 0.09f; // Decay per second when outside green zone
 
     private boolean active = false;
     private Blocks pendingBlock = null;
 
     private float greenZoneY = BAR_Y;
     private float greenZoneVelocity = 0f;
-    private float directionTimer = 0f;
 
     private float circleY = BAR_Y + BAR_HEIGHT / 2f;
+    private float circleVelocity = 0f;
+    private float directionTimer = 0f;
     private float progress = 0f;
     private float harvestFillSpeed = DEFAULT_HARVEST_FILL_SPEED;
 
@@ -60,9 +61,10 @@ public class HarvestMinigameView {
         this.pendingBlock = nextMango;
         this.active = (nextMango != null);
         this.progress = 0f;
-        this.circleY = BAR_Y + BAR_HEIGHT / 2f;
-        this.greenZoneY = MathUtils.random(BAR_Y, BAR_Y + BAR_HEIGHT - GREEN_ZONE_HEIGHT);
-        randomizeGreenMotion();
+        this.greenZoneY = BAR_Y;
+        this.greenZoneVelocity = 0f;
+        this.circleY = MathUtils.random(BAR_Y + CIRCLE_RADIUS, BAR_Y + BAR_HEIGHT - CIRCLE_RADIUS);
+        randomizeCircleMotion();
     }
 
     public void clear() {
@@ -102,28 +104,38 @@ public class HarvestMinigameView {
             return false;
         }
 
-        // 1. Move player's black circle with W / S
-        if (Gdx.input.isKeyPressed(Input.Keys.W)) {
-            circleY += PLAYER_MOVE_SPEED * delta;
+        // 1. Player controls the green zone with SPACE (hold = rise, release = fall)
+        if (Gdx.input.isKeyPressed(Input.Keys.SPACE)) {
+            greenZoneVelocity += BAR_ACCEL * delta;
+        } else {
+            greenZoneVelocity -= BAR_GRAVITY * delta;
         }
-        if (Gdx.input.isKeyPressed(Input.Keys.S)) {
-            circleY -= PLAYER_MOVE_SPEED * delta;
-        }
-        circleY = MathUtils.clamp(circleY, BAR_Y + CIRCLE_RADIUS, BAR_Y + BAR_HEIGHT - CIRCLE_RADIUS);
-
-        // 2. Move green zone randomly based on pending mango price
-        directionTimer -= delta;
-        if (directionTimer <= 0f) {
-            randomizeGreenMotion();
-        }
+        greenZoneVelocity = MathUtils.clamp(greenZoneVelocity, -MAX_BAR_SPEED, MAX_BAR_SPEED);
         greenZoneY += greenZoneVelocity * delta;
+
         float maxGreenY = BAR_Y + BAR_HEIGHT - GREEN_ZONE_HEIGHT;
         if (greenZoneY <= BAR_Y) {
             greenZoneY = BAR_Y;
-            greenZoneVelocity = Math.abs(greenZoneVelocity);
+            greenZoneVelocity = 0f;
         } else if (greenZoneY >= maxGreenY) {
             greenZoneY = maxGreenY;
-            greenZoneVelocity = -Math.abs(greenZoneVelocity);
+            greenZoneVelocity = 0f;
+        }
+
+        // 2. Machine moves the red circle randomly based on pending mango price
+        directionTimer -= delta;
+        if (directionTimer <= 0f) {
+            randomizeCircleMotion();
+        }
+        circleY += circleVelocity * delta;
+        float minCircleY = BAR_Y + CIRCLE_RADIUS;
+        float maxCircleY = BAR_Y + BAR_HEIGHT - CIRCLE_RADIUS;
+        if (circleY <= minCircleY) {
+            circleY = minCircleY;
+            circleVelocity = Math.abs(circleVelocity);
+        } else if (circleY >= maxCircleY) {
+            circleY = maxCircleY;
+            circleVelocity = -Math.abs(circleVelocity);
         }
 
         // 3. Fill secondary progress bar while circle is inside the green zone,
@@ -142,7 +154,7 @@ public class HarvestMinigameView {
         return false;
     }
 
-    private void randomizeGreenMotion() {
+    private void randomizeCircleMotion() {
         int price = pendingBlock != null ? pendingBlock.getPrice() : 20;
         float difficulty = MathUtils.clamp(price / 120f, 0.15f, 1.25f);
 
@@ -151,7 +163,7 @@ public class HarvestMinigameView {
         float speed = MathUtils.random(minSpeed, maxSpeed);
         float dir = MathUtils.randomBoolean() ? 1f : -1f;
 
-        greenZoneVelocity = speed * dir;
+        circleVelocity = speed * dir;
         float maxInterval = Math.max(0.45f, 1.25f - difficulty * 0.45f);
         directionTimer = MathUtils.random(0.30f, maxInterval);
     }

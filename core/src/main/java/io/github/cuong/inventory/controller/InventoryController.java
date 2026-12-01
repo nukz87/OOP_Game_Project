@@ -196,6 +196,15 @@ public class InventoryController {
         this.showShop = false;
     }
 
+    public void clearInventory() {
+        selectedShapeView = null;
+        draggedPlacedBlock = null;
+        blocksManager.setCurBlock(null);
+        trayView.clear();
+        harvestMinigameView.clear();
+        board.clearPlayerBlocks();
+    }
+
     public boolean isShowTray() {
         return showTray;
     }
@@ -352,7 +361,7 @@ public class InventoryController {
             }
         } else if (showTray) {
             if (harvestMinigameView.isActive()) {
-                font.draw(batch, "[W / S] Di chuyen vong tron   [E / ESC] Dong", 15f, 30f);
+                font.draw(batch, "[Giu SPACE] Nang thanh xanh   [E / ESC] Dong", 15f, 30f);
             } else {
                 font.draw(batch, "[Keo vao Inventory] Cat xoai   [R] Xoay   [E / ESC] Dong", 15f, 30f);
             }
