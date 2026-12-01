@@ -16,6 +16,7 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TmxMapLoader;
 import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
+import com.badlogic.gdx.math.Vector2;
 
 import io.github.cuong.Main;
 import io.github.cuong.entities.Player;
@@ -23,6 +24,7 @@ import io.github.cuong.entities.Guard;
 import io.github.cuong.managers.TimeManager;
 import io.github.cuong.objects.MangoTree;
 import io.github.cuong.objects.Merchant;
+import io.github.cuong.ui.GradeOverlayView;
 import io.github.cuong.ui.HUD;
 import io.github.cuong.inventory.controller.InventoryController;
 import io.github.cuong.schedule.controller.ScheduleController;
@@ -41,10 +43,16 @@ public class GameScreen implements Screen {
     private Merchant merchant;
     private Guard guard;
     private HUD HUD;
+    // View nut [Y] BANG DIEM va popup bang diem hoc phan
+    private GradeOverlayView gradeOverlayView;
     private InventoryController inventoryController;
     private ScheduleController scheduleController;
 
     private boolean isInventoryOpen = false;
+    // Trang thai bat/tat popup Bang diem
+    private boolean isGradeOpen = false;
+    // Toa do chuot quy doi theo uiViewport de kiem tra click nut Bang diem
+    private final Vector2 uiTouchPos = new Vector2();
 
     private TiledMap map;
     private OrthogonalTiledMapRenderer mapRenderer;
@@ -84,17 +92,40 @@ public class GameScreen implements Screen {
         map = new TmxMapLoader().load("map/untitled.tmx", params);
         mapRenderer = new OrthogonalTiledMapRenderer(map);
         scheduleController = new ScheduleController(V_WIDTH, V_HEIGHT);
+        // Khoi tao giao dien Bang diem theo kich thuoc man hinh ao 800x480
+        gradeOverlayView = new GradeOverlayView(V_WIDTH, V_HEIGHT);
     }
 
     @Override
     public void render(float delta) {
         if (!isInventoryOpen) {
-            scheduleController.handleInput(uiViewport);
+            // Xu ly mo/dong Bang diem bang phim Y, ESC hoac click chuot
+            if (scheduleController.getManager().isConfirmed() && !scheduleController.isBlockingGameplay()) {
+                if (Gdx.input.isKeyJustPressed(Input.Keys.Y)) {
+                    isGradeOpen = !isGradeOpen;
+                } else if (isGradeOpen && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+                    isGradeOpen = false;
+                } else if (Gdx.input.justTouched()) {
+                    uiTouchPos.set(Gdx.input.getX(), Gdx.input.getY());
+                    uiViewport.unproject(uiTouchPos);
+                    if (gradeOverlayView.isToggleClicked(uiTouchPos.x, uiTouchPos.y)) {
+                        isGradeOpen = !isGradeOpen;
+                    } else if (isGradeOpen && gradeOverlayView.isCloseClicked(uiTouchPos.x, uiTouchPos.y)) {
+                        isGradeOpen = false;
+                    }
+                }
+            }
+            // Chi cho phep mo/xu ly TKB khi Bang diem dang dong
+            if (!isGradeOpen) {
+                scheduleController.handleInput(uiViewport);
+            }
         }
 
         boolean scheduleBlocking = scheduleController.isBlockingGameplay();
+        // Tam dung gameplay khi dang mo TKB hoac Bang diem
+        boolean gameplayBlocked = scheduleBlocking || isGradeOpen;
 
-        if (!scheduleBlocking) {
+        if (!gameplayBlocked) {
             mangoTree.update(delta, player);
             merchant.update(delta, player);
 
@@ -177,7 +208,7 @@ public class GameScreen implements Screen {
             inventoryController.render(game.shapeRenderer, game.batch, game.font);
         }
 
-        if (!isInventoryOpen && !scheduleBlocking) {
+        if (!isInventoryOpen && !gameplayBlocked) {
             if (mangoTree.isPlayerInRange) {
                 game.batch.getProjectionMatrix().setToOrtho2D(0, 0, V_WIDTH, V_HEIGHT);
                 game.batch.begin();
@@ -202,7 +233,36 @@ public class GameScreen implements Screen {
         uiViewport.apply();
         game.shapeRenderer.setProjectionMatrix(uiViewport.getCamera().combined);
         game.batch.setProjectionMatrix(uiViewport.getCamera().combined);
-        scheduleController.render(game.shapeRenderer, game.batch, game.font);
+        // An TKB khi Bang diem dang mo de tranh ve de len nhau
+        if (!isGradeOpen) {
+            scheduleController.render(game.shapeRenderer, game.batch, game.font);
+        }
+
+        // Ve nut [Y] BANG DIEM va popup Bang diem hoc phan khi da xac nhan TKB
+        if (scheduleController.getManager().isConfirmed() && !scheduleBlocking) {
+            Gdx.gl.glEnable(GL20.GL_BLEND);
+            Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+
+            game.shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+            gradeOverlayView.drawToggleButtonShape(game.shapeRenderer, isGradeOpen);
+            if (isGradeOpen) {
+                gradeOverlayView.drawPopupShapes(game.shapeRenderer, player);
+            }
+            game.shapeRenderer.end();
+
+            if (isGradeOpen) {
+                game.shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
+                gradeOverlayView.drawPopupBorders(game.shapeRenderer, player);
+                game.shapeRenderer.end();
+            }
+
+            game.batch.begin();
+            gradeOverlayView.drawToggleButtonText(game.batch, game.font, isGradeOpen);
+            if (isGradeOpen) {
+                gradeOverlayView.drawPopupText(game.batch, game.font, player);
+            }
+            game.batch.end();
+        }
     }
 
     private void renderWorldSpritesSorted() {
