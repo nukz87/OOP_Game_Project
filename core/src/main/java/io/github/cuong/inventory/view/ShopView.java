@@ -4,15 +4,19 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import io.github.cuong.entities.Player;
 import io.github.cuong.inventory.config.GameConfig;
 import io.github.cuong.inventory.model.PlacedBlock;
 import io.github.cuong.inventory.model.ShopUpgrade;
+import io.github.cuong.inventory.model.StudyMaterial;
+import io.github.cuong.schedule.model.SubjectGrade;
 import java.util.List;
 
 public class ShopView {
     public enum ShopTab {
         SELL,
-        UPGRADE
+        UPGRADE,
+        TAB3
     }
 
     // O ben trai de hien gia ban / thong tin nang cap
@@ -21,12 +25,13 @@ public class ShopView {
     public static final float PANEL_WIDTH = 180f;
     public static final float PANEL_HEIGHT = 120f;
 
-    // 2 Tab phia tren o ben trai
+    // 3 Tab phia tren o ben trai
     public static final float TAB_Y = 310f;
-    public static final float TAB_WIDTH = 86f;
+    public static final float TAB_WIDTH = 72f;
     public static final float TAB_HEIGHT = 34f;
     public static final float TAB_SELL_X = 40f;
-    public static final float TAB_UPGRADE_X = 134f;
+    public static final float TAB_UPGRADE_X = 116f;
+    public static final float TAB_3_X = 192f;
 
     // Vung ke hang ben phai (cung vi tri voi Board)
     public static final float SHELF_AREA_X = GameConfig.BOARD_START_X;
@@ -53,13 +58,25 @@ public class ShopView {
                 mouseY >= PANEL_Y && mouseY <= (PANEL_Y + PANEL_HEIGHT);
     }
 
+    private float getTabX(ShopTab tab) {
+        switch (tab) {
+            case SELL:
+                return TAB_SELL_X;
+            case UPGRADE:
+                return TAB_UPGRADE_X;
+            case TAB3:
+            default:
+                return TAB_3_X;
+        }
+    }
+
     public ShopTab getTouchedTab(float mouseX, float mouseY) {
         if (mouseY >= TAB_Y && mouseY <= TAB_Y + TAB_HEIGHT) {
-            if (mouseX >= TAB_SELL_X && mouseX <= TAB_SELL_X + TAB_WIDTH) {
-                return ShopTab.SELL;
-            }
-            if (mouseX >= TAB_UPGRADE_X && mouseX <= TAB_UPGRADE_X + TAB_WIDTH) {
-                return ShopTab.UPGRADE;
+            for (ShopTab tab : ShopTab.values()) {
+                float tx = getTabX(tab);
+                if (mouseX >= tx && mouseX <= tx + TAB_WIDTH) {
+                    return tab;
+                }
             }
         }
         return null;
@@ -76,67 +93,82 @@ public class ShopView {
         return SHELF_AREA_Y + SHELF_AREA_H - (row + 1) * rowHeight + 24f;
     }
 
+    // Kiem tra chuot co nam trong o thu index tren ke 3x3 khong
+    private boolean isPointInSlot(float mouseX, float mouseY, int index) {
+        int row = index / SHELF_COLS;
+        int col = index % SHELF_COLS;
+        float x = getSlotX(col);
+        float y = getSlotY(row);
+        return mouseX >= x && mouseX <= x + ITEM_SIZE && mouseY >= y && mouseY <= y + ITEM_SIZE;
+    }
+
+    // Tim mon nang cap dang duoc tro chuot o Tab 2
     public ShopUpgrade getUpgradeAt(float mouseX, float mouseY, List<ShopUpgrade> upgrades) {
         if (upgrades == null) {
             return null;
         }
         for (int i = 0; i < upgrades.size() && i < SHELF_COLS * SHELF_ROWS; i++) {
             ShopUpgrade upg = upgrades.get(i);
-            if (upg.isPurchased()) {
-                continue;
-            }
-            int row = i / SHELF_COLS;
-            int col = i % SHELF_COLS;
-            float x = getSlotX(col);
-            float y = getSlotY(row);
-            if (mouseX >= x && mouseX <= x + ITEM_SIZE && mouseY >= y && mouseY <= y + ITEM_SIZE) {
+            if (!upg.isPurchased() && isPointInSlot(mouseX, mouseY, i)) {
                 return upg;
             }
         }
         return null;
     }
 
-    public void drawTabsShapes(ShapeRenderer shapeRenderer, ShopTab activeTab) {
-        // Tab BAN DO
-        shapeRenderer.setColor(activeTab == ShopTab.SELL ? boxHighlight : boxBorder);
-        shapeRenderer.rect(TAB_SELL_X - 2, TAB_Y - 2, TAB_WIDTH + 4, TAB_HEIGHT + 4);
-        shapeRenderer.setColor(activeTab == ShopTab.SELL ? tabActiveBg : tabInactiveBg);
-        shapeRenderer.rect(TAB_SELL_X, TAB_Y, TAB_WIDTH, TAB_HEIGHT);
+    // Tim tai lieu on thi dang duoc tro chuot o Tab 3
+    public StudyMaterial getMaterialAt(float mouseX, float mouseY, List<StudyMaterial> materials) {
+        if (materials == null) {
+            return null;
+        }
+        for (int i = 0; i < materials.size() && i < SHELF_COLS * SHELF_ROWS; i++) {
+            if (isPointInSlot(mouseX, mouseY, i)) {
+                return materials.get(i);
+            }
+        }
+        return null;
+    }
 
-        // Tab NANG CAP
-        shapeRenderer.setColor(activeTab == ShopTab.UPGRADE ? boxHighlight : boxBorder);
-        shapeRenderer.rect(TAB_UPGRADE_X - 2, TAB_Y - 2, TAB_WIDTH + 4, TAB_HEIGHT + 4);
-        shapeRenderer.setColor(activeTab == ShopTab.UPGRADE ? tabActiveBg : tabInactiveBg);
-        shapeRenderer.rect(TAB_UPGRADE_X, TAB_Y, TAB_WIDTH, TAB_HEIGHT);
+    public void drawTabsShapes(ShapeRenderer shapeRenderer, ShopTab activeTab) {
+        for (ShopTab tab : ShopTab.values()) {
+            float tx = getTabX(tab);
+            boolean active = (activeTab == tab);
+            shapeRenderer.setColor(active ? boxHighlight : boxBorder);
+            shapeRenderer.rect(tx - 2, TAB_Y - 2, TAB_WIDTH + 4, TAB_HEIGHT + 4);
+            shapeRenderer.setColor(active ? tabActiveBg : tabInactiveBg);
+            shapeRenderer.rect(tx, TAB_Y, TAB_WIDTH, TAB_HEIGHT);
+        }
     }
 
     public void drawTabsText(SpriteBatch batch, BitmapFont font, ShopTab activeTab) {
-        font.setColor(activeTab == ShopTab.SELL ? Color.WHITE : Color.LIGHT_GRAY);
-        font.draw(batch, "BAN DO", TAB_SELL_X + 14f, TAB_Y + 22f);
+        drawTabLabel(batch, font, ShopTab.SELL, "BAN DO", 10f, activeTab);
+        drawTabLabel(batch, font, ShopTab.UPGRADE, "NANG CAP", 3f, activeTab);
+        drawTabLabel(batch, font, ShopTab.TAB3, "TAI LIEU", 4f, activeTab);
+    }
 
-        font.setColor(activeTab == ShopTab.UPGRADE ? Color.WHITE : Color.LIGHT_GRAY);
-        font.draw(batch, "NANG CAP", TAB_UPGRADE_X + 7f, TAB_Y + 22f);
+    private void drawTabLabel(SpriteBatch batch, BitmapFont font, ShopTab tab,
+            String label, float offsetX, ShopTab activeTab) {
+        font.setColor(activeTab == tab ? Color.WHITE : Color.LIGHT_GRAY);
+        font.draw(batch, label, getTabX(tab) + offsetX, TAB_Y + 22f);
+    }
+
+    private void drawLeftPanelBox(ShapeRenderer shapeRenderer, boolean highlighted) {
+        shapeRenderer.setColor(highlighted ? boxHighlight : boxBorder);
+        shapeRenderer.rect(PANEL_X - 2, PANEL_Y - 2, PANEL_WIDTH + 4, PANEL_HEIGHT + 4);
+
+        shapeRenderer.setColor(boxBg);
+        shapeRenderer.rect(PANEL_X, PANEL_Y, PANEL_WIDTH, PANEL_HEIGHT);
     }
 
     public void drawBackground(ShapeRenderer shapeRenderer, boolean isHoveringShop, PlacedBlock hoveredBlock) {
-        Color border = (hoveredBlock != null || isHoveringShop) ? boxHighlight : boxBorder;
-        shapeRenderer.setColor(border);
-        shapeRenderer.rect(PANEL_X - 2, PANEL_Y - 2, PANEL_WIDTH + 4, PANEL_HEIGHT + 4);
-
-        shapeRenderer.setColor(boxBg);
-        shapeRenderer.rect(PANEL_X, PANEL_Y, PANEL_WIDTH, PANEL_HEIGHT);
+        drawLeftPanelBox(shapeRenderer, hoveredBlock != null || isHoveringShop);
     }
 
     public void drawUpgradeInfoBackground(ShapeRenderer shapeRenderer, ShopUpgrade hoveredUpgrade) {
-        Color border = (hoveredUpgrade != null) ? boxHighlight : boxBorder;
-        shapeRenderer.setColor(border);
-        shapeRenderer.rect(PANEL_X - 2, PANEL_Y - 2, PANEL_WIDTH + 4, PANEL_HEIGHT + 4);
-
-        shapeRenderer.setColor(boxBg);
-        shapeRenderer.rect(PANEL_X, PANEL_Y, PANEL_WIDTH, PANEL_HEIGHT);
+        drawLeftPanelBox(shapeRenderer, hoveredUpgrade != null);
     }
 
-    public void drawShelvesShapes(ShapeRenderer shapeRenderer, List<ShopUpgrade> upgrades, ShopUpgrade hoveredUpgrade) {
+    private void drawShelfFrameAndPlanks(ShapeRenderer shapeRenderer) {
         // Nen ke hang
         shapeRenderer.setColor(boxBorder);
         shapeRenderer.rect(SHELF_AREA_X - 2, SHELF_AREA_Y - 2, SHELF_AREA_W + 4, SHELF_AREA_H + 4);
@@ -151,6 +183,97 @@ public class ShopView {
             shapeRenderer.setColor(shelfWood);
             shapeRenderer.rect(SHELF_AREA_X + 12f, shelfY, SHELF_AREA_W - 24f, 8f);
         }
+    }
+
+    // Ve khung nen + 6 o tai lieu on thi o Tab 3 (TAI LIEU)
+    public void drawMaterialsShapes(ShapeRenderer shapeRenderer, List<StudyMaterial> materials,
+            StudyMaterial hoveredMaterial) {
+        drawLeftPanelBox(shapeRenderer, hoveredMaterial != null);
+        drawShelfFrameAndPlanks(shapeRenderer);
+
+        if (materials == null) {
+            return;
+        }
+        for (int i = 0; i < materials.size() && i < SHELF_COLS * SHELF_ROWS; i++) {
+            StudyMaterial mat = materials.get(i);
+            int row = i / SHELF_COLS;
+            int col = i % SHELF_COLS;
+            float x = getSlotX(col);
+            float y = getSlotY(row);
+
+            // To vien vang khi di chuot qua o tai lieu
+            boolean isHovered = (mat == hoveredMaterial);
+            shapeRenderer.setColor(isHovered ? Color.YELLOW : Color.DARK_GRAY);
+            shapeRenderer.rect(x - 3f, y - 3f, ITEM_SIZE + 6f, ITEM_SIZE + 6f);
+
+            shapeRenderer.setColor(mat.getColor());
+            shapeRenderer.rect(x, y, ITEM_SIZE, ITEM_SIZE);
+        }
+    }
+
+    // Ve thong tin tai lieu (khung trai), bac diem hien tai tren o va gia vang o Tab 3
+    public void drawMaterialsText(SpriteBatch batch, BitmapFont font, List<StudyMaterial> materials,
+            StudyMaterial hoveredMaterial, Player player,
+            String notificationText, float notificationTimer, Color notificationColor) {
+        font.setColor(Color.WHITE);
+        font.draw(batch, "TAI LIEU ON THI:", PANEL_X + 15f, PANEL_Y + 96f);
+
+        if (hoveredMaterial != null) {
+            SubjectGrade sg = player != null ? player.getSubjectGrade(hoveredMaterial.getSubjectIndex()) : null;
+            boolean isMax = sg != null && sg.isMaxGrade();
+
+            // Hien gia hoac trang thai da dat diem A
+            font.setColor(isMax ? Color.GREEN : Color.YELLOW);
+            font.draw(batch, isMax ? "DA DAT A" : hoveredMaterial.getPrice() + " G", PANEL_X + 15f, PANEL_Y + 72f);
+
+            // Hien ten tai lieu mon hoc
+            font.setColor(Color.CYAN);
+            font.draw(batch, hoveredMaterial.getName(), PANEL_X + 15f, PANEL_Y + 46f);
+
+            // Hien bac diem hien tai -> bac diem sau khi mua
+            font.setColor(Color.LIGHT_GRAY);
+            if (sg != null) {
+                String gradeText = isMax
+                        ? "Diem: " + sg.getGrade().getLabel() + " (Toi da)"
+                        : "Diem: " + sg.getGrade().getLabel() + " -> " + sg.getGrade().next().getLabel();
+                font.draw(batch, gradeText, PANEL_X + 15f, PANEL_Y + 24f);
+            }
+        } else {
+            font.setColor(Color.GRAY);
+            font.draw(batch, "---", PANEL_X + 15f, PANEL_Y + 72f);
+        }
+
+        font.setColor(Color.WHITE);
+        font.draw(batch, "TAI LIEU ON THI", SHELF_AREA_X + 100f, SHELF_AREA_Y + SHELF_AREA_H + 24f);
+
+        if (materials != null) {
+            for (int i = 0; i < materials.size() && i < SHELF_COLS * SHELF_ROWS; i++) {
+                StudyMaterial mat = materials.get(i);
+                SubjectGrade sg = player != null ? player.getSubjectGrade(mat.getSubjectIndex()) : null;
+                boolean isMax = sg != null && sg.isMaxGrade();
+
+                int row = i / SHELF_COLS;
+                int col = i % SHELF_COLS;
+                float x = getSlotX(col);
+                float y = getSlotY(row);
+
+                // Ve bac diem hien tai ngay giua o vuong
+                if (sg != null) {
+                    font.setColor(Color.WHITE);
+                    font.draw(batch, sg.getGrade().getLabel(), x + 18f, y + 34f);
+                }
+
+                // Ve gia vang (hoac MAX neu da dat A) ben duoi o
+                font.setColor(isMax ? Color.GREEN : Color.GOLD);
+                font.draw(batch, isMax ? "MAX" : mat.getPrice() + "G", x + 10f, y - 13f);
+            }
+        }
+
+        drawNotification(batch, font, notificationText, notificationTimer, notificationColor);
+    }
+
+    public void drawShelvesShapes(ShapeRenderer shapeRenderer, List<ShopUpgrade> upgrades, ShopUpgrade hoveredUpgrade) {
+        drawShelfFrameAndPlanks(shapeRenderer);
 
         // Ve cac vat pham nang cap (o vuong) tren ke
         if (upgrades == null) {
@@ -199,11 +322,11 @@ public class ShopView {
     }
 
     public void drawTextAndAvatar(SpriteBatch batch, BitmapFont font,
-                                  PlacedBlock hoveredBlock,
-                                  int playerGold,
-                                  String notificationText,
-                                  float notificationTimer,
-                                  Color notificationColor) {
+            PlacedBlock hoveredBlock,
+            int playerGold,
+            String notificationText,
+            float notificationTimer,
+            Color notificationColor) {
         font.setColor(Color.WHITE);
         font.draw(batch, "GIA BAN:", PANEL_X + 20f, PANEL_Y + 92f);
 
@@ -219,10 +342,10 @@ public class ShopView {
     }
 
     public void drawUpgradeInfoText(SpriteBatch batch, BitmapFont font,
-                                    ShopUpgrade hoveredUpgrade,
-                                    String notificationText,
-                                    float notificationTimer,
-                                    Color notificationColor) {
+            ShopUpgrade hoveredUpgrade,
+            String notificationText,
+            float notificationTimer,
+            Color notificationColor) {
         font.setColor(Color.WHITE);
         font.draw(batch, "GIA NANG CAP:", PANEL_X + 15f, PANEL_Y + 96f);
 
@@ -244,7 +367,7 @@ public class ShopView {
     }
 
     private void drawNotification(SpriteBatch batch, BitmapFont font,
-                                  String notificationText, float notificationTimer, Color notificationColor) {
+            String notificationText, float notificationTimer, Color notificationColor) {
         if (notificationTimer > 0f && notificationText != null) {
             font.setColor(notificationColor != null ? notificationColor : Color.GREEN);
             font.draw(batch, notificationText, PANEL_X, PANEL_Y - 15f);
