@@ -37,8 +37,12 @@ public class ScheduleController {
     }
 
     public void handleInput(Viewport viewport) {
-        if (manager.isConfirmed() && Gdx.input.isKeyJustPressed(Input.Keys.T)) {
-            isOverlayOpen = !isOverlayOpen;
+        if (manager.isConfirmed()) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.T)) {
+                isOverlayOpen = !isOverlayOpen;
+            } else if (isOverlayOpen && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+                isOverlayOpen = false;
+            }
         }
 
         touchPos.set(Gdx.input.getX(), Gdx.input.getY());
@@ -88,8 +92,8 @@ public class ScheduleController {
 
         if (!Gdx.input.justTouched()) return;
 
-        if (overlayView.isToggleClicked(touchPos.x, touchPos.y)) {
-            isOverlayOpen = !isOverlayOpen;
+        if (!isOverlayOpen && overlayView.isToggleClicked(touchPos.x, touchPos.y)) {
+            isOverlayOpen = true;
         } else if (isOverlayOpen && overlayView.isCloseClicked(touchPos.x, touchPos.y)) {
             isOverlayOpen = false;
         }
@@ -109,25 +113,27 @@ public class ScheduleController {
             setupView.drawText(batch, font, manager, draggingSubjectIdx, touchPos.x, touchPos.y);
             batch.end();
         } else {
-            shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-            overlayView.drawToggleButtonShape(shapeRenderer, isOverlayOpen);
-            if (isOverlayOpen) {
-                overlayView.drawPopupShapes(shapeRenderer, manager);
-            }
-            shapeRenderer.end();
+            if (!isOverlayOpen) {
+                shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+                overlayView.drawToggleButtonShape(shapeRenderer, false);
+                shapeRenderer.end();
 
-            if (isOverlayOpen) {
+                batch.begin();
+                overlayView.drawToggleButtonText(batch, font, false);
+                batch.end();
+            } else {
+                shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+                overlayView.drawPopupShapes(shapeRenderer, manager);
+                shapeRenderer.end();
+
                 shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
                 overlayView.drawPopupBorders(shapeRenderer);
                 shapeRenderer.end();
-            }
 
-            batch.begin();
-            overlayView.drawToggleButtonText(batch, font, isOverlayOpen);
-            if (isOverlayOpen) {
+                batch.begin();
                 overlayView.drawPopupText(batch, font, manager);
+                batch.end();
             }
-            batch.end();
         }
     }
 

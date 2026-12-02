@@ -51,6 +51,7 @@ public class Guard {
     }
 
     public void update(float delta, Player player) {
+        playerCatched = false;
         hitbox.setPosition(position.x, position.y);
         detectRange.setPosition(position.x + width / 2f, position.y + height / 2f);
 
@@ -128,10 +129,14 @@ public class Guard {
     }
 
     private void catchPlayer(Player player) {
-        // playerCatched = true;
+        playerCatched = true;
         player.mangoCount = 0;
         player.position.set(50f, 50f);
         player.hitbox.setPosition(player.position.x, player.position.y);
+    }
+
+    public boolean isPlayerDetected() {
+        return currentState == State.CHASE;
     }
 
     public void renderBody(ShapeRenderer shapeRenderer) {

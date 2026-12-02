@@ -15,7 +15,7 @@ import java.util.Map;
  * Loads and manages player sprite animations:
  * - BASE: 1 static frame (player/base/base.png) or 4 frames (player/base/base_0.png .. base_3.png)
  * - IDLE: 4 frames (player/idle/idle_0.png .. idle_3.png)
- * - WALK: 4 directions x 4 frames (player/walk/walk_<dir>_0.png .. _3.png)
+ * - WALK: 4 directions x 4 frames (player/walk/<dir>/walk_<dir>_0.png .. _3.png)
  * - RUN:  4 directions x 4 frames (player/run/run_<dir>_0.png .. _3.png)
  */
 public class PlayerAnimator implements Disposable {
@@ -46,7 +46,7 @@ public class PlayerAnimator implements Disposable {
         idleAnimation = loadSequence("player/idle/idle", IDLE_FRAME_DURATION, Animation.PlayMode.NORMAL);
 
         for (Direction4 dir : Direction4.values()) {
-            Animation<TextureRegion> walkAnim = loadSequence("player/walk/walk_" + dir.getKey(), WALK_FRAME_DURATION, Animation.PlayMode.LOOP);
+            Animation<TextureRegion> walkAnim = loadSequence("player/walk/" + dir.getKey() + "/walk_" + dir.getKey(), WALK_FRAME_DURATION, Animation.PlayMode.LOOP);
             if (walkAnim != null) {
                 walkAnimations.put(dir, walkAnim);
             }
