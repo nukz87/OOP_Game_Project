@@ -90,10 +90,10 @@ public class ScheduleOverlayView {
             CourseSession cs = sessions.get(i);
             int subIdx = manager.getSubjectIndexByName(cs.getSubjectName());
             int col = cs.getDay() - 1;
-            int span = cs.getEndPeriod() - cs.getStartPeriod() + 1;
+            int span = cs.getEndPeriod().sessionId - cs.getStartPeriod().sessionId + 1;
 
             float x = gridBounds.x + timeColWidth + col * dayColWidth + 4f;
-            float topY = cellsTop - (cs.getStartPeriod() - 1) * rowHeight;
+            float topY = cellsTop - (cs.getStartPeriod().sessionId - 1) * rowHeight;
             float h = span * rowHeight - 2f;
 
             sr.setColor(subIdx != -1 ? ScheduleManager.SUBJECTS[subIdx].badgeColor : HUST_RED);
@@ -170,10 +170,10 @@ public class ScheduleOverlayView {
             CourseSession cs = sessions.get(i);
             int subIdx = manager.getSubjectIndexByName(cs.getSubjectName());
             int col = cs.getDay() - 1;
-            int span = cs.getEndPeriod() - cs.getStartPeriod() + 1;
+            int span = cs.getEndPeriod().sessionId - cs.getStartPeriod().sessionId + 1;
 
             float x = gridBounds.x + timeColWidth + col * dayColWidth + 4f;
-            float topY = cellsTop - (cs.getStartPeriod() - 1) * rowHeight;
+            float topY = cellsTop - (cs.getStartPeriod().sessionId - 1) * rowHeight;
             float h = span * rowHeight - 2f;
             float y = topY - h - 1f;
 

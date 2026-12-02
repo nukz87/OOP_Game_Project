@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="100" height="48" tilewidth="32" tileheight="32" infinite="0" nextlayerid="3" nextobjectid="1">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="100" height="48" tilewidth="32" tileheight="32" infinite="0" nextlayerid="8" nextobjectid="81">
  <tileset firstgid="1" source="64x64.tsx"/>
  <tileset firstgid="65" source="tileset platform.tsx"/>
  <tileset firstgid="129" source="64x64-2.tsx"/>
  <tileset firstgid="193" source="grass.tsx"/>
+ <tileset firstgid="257" source="buildings.tsx"/>
  <layer id="1" name="Tile Layer 1" width="100" height="48">
   <data encoding="csv">
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -108,4 +109,43 @@
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3221225630,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,33
 </data>
  </layer>
+ <objectgroup id="3" name="Collisions">
+  <object id="1" name="buildingD3" x="220" y="800" width="992" height="256"/>
+  <object id="6" name="buildingD5" x="444" y="185" width="767" height="256"/>
+  <object id="9" x="160" y="1472" width="1088" height="64"/>
+  <object id="10" name="library" x="1632" y="0" width="1216" height="640"/>
+  <object id="11" x="1920" y="576" width="639" height="192"/>
+  <object id="48" x="382" y="952">
+   <polygon points="0,0 222,-504 2,-502 -162,-28"/>
+  </object>
+  <object id="50" x="1792" y="608" width="892" height="96"/>
+  <object id="67" x="0.5" y="1023.5" width="196.5" height="16"/>
+  <object id="69" x="1183" y="158" width="444" height="26"/>
+  <object id="76" name="lucky_man" x="1374.83" y="336" width="104" height="96"/>
+  <object id="80" name="merchant" x="996" y="1071" width="104" height="96"/>
+ </objectgroup>
+ <objectgroup id="4" name="Spawns">
+  <object id="14" name="mango_tree" x="1865.33" y="1009.33"/>
+  <object id="15" name="merchant" x="1003.93" y="1163.69"/>
+  <object id="32" name="mango_tree" x="2063.64" y="1166.67"/>
+  <object id="37" name="mango_tree" x="2412.12" y="1169.7"/>
+  <object id="38" name="mango_tree" x="2636.36" y="1009.09"/>
+  <object id="72" name="lucky_man" x="1387" y="436.333"/>
+ </objectgroup>
+ <objectgroup id="5" name="Buildings">
+  <object id="23" gid="257" x="1472" y="768" width="1537" height="768"/>
+  <object id="42" gid="258" x="412" y="448" width="831" height="256"/>
+  <object id="43" gid="259" x="188" y="960" width="448" height="750"/>
+  <object id="44" gid="258" x="188" y="1056" width="1056" height="256"/>
+  <object id="51" gid="260" x="1" y="1080" width="67" height="64"/>
+  <object id="56" gid="260" x="1212.33" y="225" width="88" height="64"/>
+  <object id="57" gid="260" x="1290" y="225" width="88" height="64"/>
+  <object id="58" gid="260" x="1368.67" y="225" width="88" height="64"/>
+  <object id="59" gid="260" x="1447.33" y="225" width="88" height="64"/>
+  <object id="60" gid="260" x="1524.67" y="225" width="88" height="64"/>
+  <object id="61" gid="260" x="59.5" y="1080" width="67" height="64"/>
+  <object id="62" gid="260" x="120" y="1080" width="67" height="64"/>
+  <object id="74" gid="261" x="920.667" y="1250.5" width="256" height="256"/>
+  <object id="75" gid="262" x="1297.67" y="521" width="256" height="256"/>
+ </objectgroup>
 </map>

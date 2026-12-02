@@ -1,5 +1,6 @@
 package io.github.cuong.schedule.controller;
 
+import java.util.List;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
@@ -13,9 +14,10 @@ import io.github.cuong.schedule.model.CourseSession;
 import io.github.cuong.schedule.model.ScheduleManager;
 import io.github.cuong.schedule.view.ScheduleOverlayView;
 import io.github.cuong.schedule.view.ScheduleSetupView;
+import io.github.cuong.objects.ClassRoom;
 
 public class ScheduleController {
-    private final ScheduleManager manager;
+    public ScheduleManager manager;
     private final ScheduleSetupView setupView;
     private final ScheduleOverlayView overlayView;
 
@@ -23,12 +25,15 @@ public class ScheduleController {
     private final Vector2 touchPos;
     private int draggingSubjectIdx = -1;
 
-    public ScheduleController(float worldWidth, float worldHeight) {
-        manager = new ScheduleManager();
+    List<ClassRoom> buildingList;
+
+    public ScheduleController(float worldWidth, float worldHeight, List<ClassRoom> buildingList) {
+        manager = new ScheduleManager(buildingList);
         setupView = new ScheduleSetupView(worldWidth, worldHeight);
         overlayView = new ScheduleOverlayView(worldWidth, worldHeight);
         isOverlayOpen = false;
         touchPos = new Vector2();
+        this.buildingList = buildingList;
     }
 
     public void handleInput(Viewport viewport) {

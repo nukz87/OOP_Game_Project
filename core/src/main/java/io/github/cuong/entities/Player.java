@@ -1,7 +1,12 @@
 package io.github.cuong.entities;
 
+import java.util.List;
+
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.math.Intersector;
+import com.badlogic.gdx.math.Intersector.MinimumTranslationVector;
+import com.badlogic.gdx.math.Polygon;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -36,6 +41,7 @@ public class Player {
     private static final float IDLE_TRIGGER_DELAY = 7f;
 
     public Rectangle hitbox;
+    private final MinimumTranslationVector mtv;
     public PlayerState state = PlayerState.BASE;
     public Direction4 facingDirection = Direction4.DOWN;
     private float stationaryTimer = 0f;
@@ -47,6 +53,7 @@ public class Player {
         this.position = new Vector2(startX, startY);
         this.hitbox = new Rectangle(position.x, position.y, width, height);
         this.animator = new PlayerAnimator();
+        this.mtv = new MinimumTranslationVector();
         initSubjectGrades();
     }
 
@@ -72,8 +79,8 @@ public class Player {
         return subjectGrades.get(subjectIndex);
     }
 
-    public void update(float delta) {
-        handleMovement(delta);
+    public void update(float delta, List<Rectangle> obstacles, List<Polygon> polyObstacles) {
+        handleMovement(delta, obstacles, polyObstacles);
         handleStamina(delta);
         hitbox.setPosition(position.x, position.y);
         animator.update(delta, state, facingDirection);
@@ -83,7 +90,7 @@ public class Player {
         }
     }
 
-    private void handleMovement(float delta) {
+    private void handleMovement(float delta, List<Rectangle> obstacles, List<Polygon> polyObstacles) {
         float moveX = 0f;
         float moveY = 0f;
 
@@ -105,8 +112,33 @@ public class Player {
             Vector2 direction = new Vector2(moveX, moveY).nor();
             float currentSpeed = isRunning ? RUN_SPEED : WALK_SPEED;
 
+            float oldX = position.x;
+            float oldY = position.y;
+
             position.x += direction.x * currentSpeed * delta;
+            
+            hitbox.setPosition(position.x, position.y);
+
+            for (Rectangle obstacle : obstacles) {
+                if (hitbox.overlaps(obstacle)) {
+                    position.x = oldX;
+                    hitbox.setPosition(position.x, position.y);
+                    break;
+                }
+            }
+
             position.y += direction.y * currentSpeed * delta;
+            hitbox.setPosition(position.x, position.y);
+
+            for (Rectangle obstacle : obstacles) {
+                if (hitbox.overlaps(obstacle)) {
+                    position.y = oldY;
+                    hitbox.setPosition(position.x, position.y);
+                    break;
+                }
+            }
+
+            resolvePolygonCollisions(polyObstacles);
 
             stationaryTimer = 0f;
             facingDirection = Direction4.fromVector(moveX, moveY);
@@ -121,6 +153,27 @@ public class Player {
                 stationaryTimer = 0f;
             }
         }
+    }
+
+    private void resolvePolygonCollisions(List<Polygon> polyObstacles) {
+        for (Polygon wall : polyObstacles) {
+            Polygon playerPoly = rectToPolygon(hitbox);
+
+            if (Intersector.overlapConvexPolygons(playerPoly, wall, mtv)) {
+                position.x += mtv.normal.x * mtv.depth;
+                position.y += mtv.normal.y * mtv.depth;
+                hitbox.setPosition(position.x, position.y);
+            }
+        }
+    }
+
+    private Polygon rectToPolygon(Rectangle r) {
+        return new Polygon(new float[]{
+            r.x, r.y,
+            r.x + r.width, r.y,
+            r.x + r.width, r.y + r.height,
+            r.x, r.y + r.height
+        });
     }
 
     private void handleStamina(float delta) {
