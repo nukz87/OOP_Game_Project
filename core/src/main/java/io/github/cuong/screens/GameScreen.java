@@ -9,13 +9,12 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
-import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.math.Rectangle;
-import com.badlogic.gdx.math.Intersector;
 import com.badlogic.gdx.math.Polygon;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.FitViewport;
@@ -35,9 +34,9 @@ import io.github.cuong.entities.*;
 import io.github.cuong.managers.*;
 import io.github.cuong.objects.*;
 import io.github.cuong.ui.*;
-import io.github.cuong.schedule.model.*;
-import io.github.cuong.inventory.controller.InventoryController;
 import io.github.cuong.schedule.controller.ScheduleController;
+import io.github.cuong.schedule.view.RoomSelectOverlayView;
+import io.github.cuong.inventory.controller.InventoryController;
 
 public class GameScreen implements Screen {
     public static final float V_WIDTH = 800f;
@@ -53,8 +52,8 @@ public class GameScreen implements Screen {
     private LuckyMan luckyMan;
     private Guard guard;
     private HUD HUD;
-    // View nut [Y] BANG DIEM va popup bang diem hoc phan
     private GradeOverlayView gradeOverlayView;
+    private RoomSelectOverlayView roomSelectOverlayView;
     private InventoryController inventoryController;
     private ScheduleController scheduleController;
     private ClassSession classSession;
@@ -67,10 +66,14 @@ public class GameScreen implements Screen {
     private record WorldSprite(float y, Runnable draw) {}
 
     private boolean isInventoryOpen = false;
-    // Trang thai bat/tat popup Bang diem
     private boolean isGradeOpen = false;
-    // Toa do chuot quy doi theo uiViewport de kiem tra click nut Bang diem
+    private ClassRoom activeBuildingForRooms = null;
     private final Vector2 uiTouchPos = new Vector2();
+
+    private String bannerMessage = null;
+    private Color bannerColor = Color.WHITE;
+    private float bannerTimer = 0f;
+    private final GlyphLayout bannerLayout = new GlyphLayout();
 
     private TiledMap map;
     private OrthogonalTiledMapRenderer mapRenderer;
@@ -80,6 +83,12 @@ public class GameScreen implements Screen {
 
     public GameScreen(Main game) {
         this.game = game;
+    }
+
+    private void showBanner(String message, Color color) {
+        this.bannerMessage = message;
+        this.bannerColor = new Color(color);
+        this.bannerTimer = 4.5f;
     }
 
     @Override
@@ -98,14 +107,10 @@ public class GameScreen implements Screen {
 
         player = new Player(V_WIDTH / 2f, V_HEIGHT / 2f);
         timeManager = new TimeManager();
-        //mangoTree = new MangoTree(V_WIDTH / 2f, V_HEIGHT / 2f + 40, 30f, 30f);
         guard = new Guard(V_WIDTH / 2f - 200f, V_HEIGHT / 2f);
-        //classRoom = new ClassRoom("D9-105", 1000, 1000, 1024, 256);
-        //classSession = new ClassSession("Math", Session.FIXED_SESSIONS[0], Session.FIXED_SESSIONS[1], 1, classRoom, timeManager);
-        
+
         obstacles = new ArrayList<>();
         polyObstacles = new ArrayList<>();
-        //obstacles.add(classRoom.bounds);
 
         HUD = new HUD(V_WIDTH, V_HEIGHT);
         inventoryController = new InventoryController(player);
@@ -117,16 +122,22 @@ public class GameScreen implements Screen {
         map = new TmxMapLoader().load("map/untitled.tmx", params);
         mapRenderer = new OrthogonalTiledMapRenderer(map);
         scheduleController = new ScheduleController(V_WIDTH, V_HEIGHT, buildingList);
-        
+
         loadObjectsFromMap(map);
-        // Khoi tao giao dien Bang diem theo kich thuoc man hinh ao 800x480
         gradeOverlayView = new GradeOverlayView(V_WIDTH, V_HEIGHT);
+        roomSelectOverlayView = new RoomSelectOverlayView(V_WIDTH, V_HEIGHT);
     }
 
     @Override
     public void render(float delta) {
-        if (!isInventoryOpen) {
-            // Xu ly mo/dong Bang diem bang phim Y, ESC hoac click chuot
+        if (bannerTimer > 0f) {
+            bannerTimer -= delta;
+            if (bannerTimer <= 0f) {
+                bannerMessage = null;
+            }
+        }
+
+        if (!isInventoryOpen && activeBuildingForRooms == null) {
             if (scheduleController.getManager().isConfirmed() && !scheduleController.isBlockingGameplay()) {
                 if (Gdx.input.isKeyJustPressed(Input.Keys.Y)) {
                     isGradeOpen = !isGradeOpen;
@@ -135,22 +146,49 @@ public class GameScreen implements Screen {
                 } else if (Gdx.input.justTouched()) {
                     uiTouchPos.set(Gdx.input.getX(), Gdx.input.getY());
                     uiViewport.unproject(uiTouchPos);
-                    if (gradeOverlayView.isToggleClicked(uiTouchPos.x, uiTouchPos.y)) {
-                        isGradeOpen = !isGradeOpen;
+                    if (!isGradeOpen && gradeOverlayView.isToggleClicked(uiTouchPos.x, uiTouchPos.y)) {
+                        isGradeOpen = true;
                     } else if (isGradeOpen && gradeOverlayView.isCloseClicked(uiTouchPos.x, uiTouchPos.y)) {
                         isGradeOpen = false;
                     }
                 }
             }
-            // Chi cho phep mo/xu ly TKB khi Bang diem dang dong
             if (!isGradeOpen) {
                 scheduleController.handleInput(uiViewport);
             }
         }
-        scheduleController.manager.update(delta, timeManager);
+
+        boolean closedRoomThisFrame = false;
+        if (activeBuildingForRooms != null) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE) || Gdx.input.isKeyJustPressed(Input.Keys.F)
+                    || !activeBuildingForRooms.isPlayerInRange) {
+                activeBuildingForRooms = null;
+                closedRoomThisFrame = true;
+            } else if (Gdx.input.justTouched()) {
+                uiTouchPos.set(Gdx.input.getX(), Gdx.input.getY());
+                uiViewport.unproject(uiTouchPos);
+                if (roomSelectOverlayView.isCloseClicked(uiTouchPos.x, uiTouchPos.y)) {
+                    activeBuildingForRooms = null;
+                    closedRoomThisFrame = true;
+                } else {
+                    int chosenRoom = roomSelectOverlayView.getClickedRoom(uiTouchPos.x, uiTouchPos.y);
+                    if (chosenRoom != -1) {
+                        boolean[] ok = new boolean[1];
+                        String msg = scheduleController.getManager().tryAttendRoom(
+                                activeBuildingForRooms, chosenRoom, timeManager, ok);
+                        showBanner(msg, ok[0] ? new Color(0.2f, 0.9f, 0.35f, 1f) : new Color(1f, 0.75f, 0.2f, 1f));
+                        if (ok[0]) {
+                            activeBuildingForRooms = null;
+                            closedRoomThisFrame = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        scheduleController.manager.update(delta, timeManager, player, this::showBanner);
         boolean scheduleBlocking = scheduleController.isBlockingGameplay();
-        // Tam dung gameplay khi dang mo TKB hoac Bang diem
-        boolean gameplayBlocked = scheduleBlocking || isGradeOpen;
+        boolean gameplayBlocked = scheduleBlocking || isGradeOpen || (activeBuildingForRooms != null);
 
         boolean isPlayerInMangoRange = false;
         if (!gameplayBlocked) {
@@ -162,7 +200,6 @@ public class GameScreen implements Screen {
             for (ClassRoom building : buildingList) {
                 building.update(delta, player);
             }
-            //classSession.update(delta);
             luckyMan.update(delta, player);
 
             if (luckyMan.isOpen()) {
@@ -173,7 +210,14 @@ public class GameScreen implements Screen {
                     luckyMan.handleInput(uiViewport, player);
                 }
             } else if (!isInventoryOpen) {
-                if (Gdx.input.isKeyJustPressed(Input.Keys.E)) {
+                if (!closedRoomThisFrame && Gdx.input.isKeyJustPressed(Input.Keys.F)) {
+                    for (ClassRoom building : buildingList) {
+                        if (building.isPlayerInRange) {
+                            activeBuildingForRooms = building;
+                            break;
+                        }
+                    }
+                } else if (Gdx.input.isKeyJustPressed(Input.Keys.E)) {
                     if (isPlayerInMangoRange) {
                         isInventoryOpen = true;
                         inventoryController.openHarvestMenu();
@@ -194,7 +238,7 @@ public class GameScreen implements Screen {
                 }
             }
 
-            if (!isInventoryOpen && !luckyMan.isOpen()) {
+            if (!isInventoryOpen && !luckyMan.isOpen() && activeBuildingForRooms == null) {
                 player.update(delta, obstacles, polyObstacles);
             } else if (isInventoryOpen) {
                 inventoryController.update(delta);
@@ -205,6 +249,7 @@ public class GameScreen implements Screen {
             if (guard.playerCatched) {
                 inventoryController.clearInventory();
                 luckyMan.close();
+                activeBuildingForRooms = null;
                 if (isInventoryOpen) {
                     isInventoryOpen = false;
                     inventoryController.close();
@@ -223,7 +268,7 @@ public class GameScreen implements Screen {
 
         ScreenUtils.clear(0, 0, 0, 1);
 
-        float lerp = 5.0f; // Tốc độ bám theo của camera
+        float lerp = 5.0f;
         camera.position.x += (player.position.x - camera.position.x) * lerp * delta;
         camera.position.y += (player.position.y - camera.position.y) * lerp * delta;
         camera.update();
@@ -237,17 +282,12 @@ public class GameScreen implements Screen {
         mapRenderer.setView(camera.combined, viewX, viewY, viewWidth, viewHeight);
         mapRenderer.render();
 
-        //Gdx.gl.glClearColor(0.12f, 0.12f, 0.15f, 1f);
-        //Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
-
-        //Bat mau alpha
         Gdx.gl.glEnable(GL20.GL_BLEND);
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
 
         game.shapeRenderer.setProjectionMatrix(camera.combined);
 
         game.shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
-        //drawDebugGrid();
         guard.renderDebug(game.shapeRenderer);
         game.shapeRenderer.end();
 
@@ -257,20 +297,16 @@ public class GameScreen implements Screen {
         for (MangoTree mangoTree : mangoTrees) {
             mangoTree.render(game.shapeRenderer);
         }
-        //merchant.render(game.shapeRenderer);
-        //luckyMan.render(game.shapeRenderer);
         guard.renderBody(game.shapeRenderer);
         for (ClassRoom building : buildingList) {
-                building.render(game.shapeRenderer);
-            }
+            building.render(game.shapeRenderer);
+        }
 
         game.shapeRenderer.end();
 
         game.batch.setProjectionMatrix(camera.combined);
         game.batch.begin();
         renderWorldSpritesSorted();
-        //classRoom.render(game.batch);
-
         game.batch.end();
 
         if (isInventoryOpen) {
@@ -316,19 +352,19 @@ public class GameScreen implements Screen {
         uiViewport.apply();
         game.shapeRenderer.setProjectionMatrix(uiViewport.getCamera().combined);
         game.batch.setProjectionMatrix(uiViewport.getCamera().combined);
-        // An TKB khi Bang diem dang mo de tranh ve de len nhau
-        if (!isGradeOpen) {
+
+        if (!isGradeOpen && activeBuildingForRooms == null) {
             scheduleController.render(game.shapeRenderer, game.batch, game.font);
         }
 
-        // Ve nut [Y] BANG DIEM va popup Bang diem hoc phan khi da xac nhan TKB
-        if (scheduleController.getManager().isConfirmed() && !scheduleBlocking) {
+        if (scheduleController.getManager().isConfirmed() && !scheduleBlocking && activeBuildingForRooms == null) {
             Gdx.gl.glEnable(GL20.GL_BLEND);
             Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
 
             game.shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-            gradeOverlayView.drawToggleButtonShape(game.shapeRenderer, isGradeOpen);
-            if (isGradeOpen) {
+            if (!isGradeOpen) {
+                gradeOverlayView.drawToggleButtonShape(game.shapeRenderer, false);
+            } else {
                 gradeOverlayView.drawPopupShapes(game.shapeRenderer, player);
             }
             game.shapeRenderer.end();
@@ -340,10 +376,54 @@ public class GameScreen implements Screen {
             }
 
             game.batch.begin();
-            gradeOverlayView.drawToggleButtonText(game.batch, game.font, isGradeOpen);
-            if (isGradeOpen) {
+            if (!isGradeOpen) {
+                gradeOverlayView.drawToggleButtonText(game.batch, game.font, false);
+            } else {
                 gradeOverlayView.drawPopupText(game.batch, game.font, player);
             }
+            game.batch.end();
+        }
+
+        if (activeBuildingForRooms != null) {
+            Gdx.gl.glEnable(GL20.GL_BLEND);
+            Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+
+            game.shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+            roomSelectOverlayView.drawShapes(game.shapeRenderer, activeBuildingForRooms, scheduleController.getManager(), timeManager);
+            game.shapeRenderer.end();
+
+            game.shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
+            roomSelectOverlayView.drawBorders(game.shapeRenderer);
+            game.shapeRenderer.end();
+
+            game.batch.begin();
+            roomSelectOverlayView.drawText(game.batch, game.font, activeBuildingForRooms, scheduleController.getManager(), timeManager);
+            game.batch.end();
+        }
+
+        if (bannerMessage != null) {
+            Gdx.gl.glEnable(GL20.GL_BLEND);
+            Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+
+            bannerLayout.setText(game.font, bannerMessage);
+            float bw = bannerLayout.width + 28f;
+            float bh = 30f;
+            float bx = (V_WIDTH - bw) / 2f;
+            float by = V_HEIGHT - 84f;
+
+            game.shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+            game.shapeRenderer.setColor(0.08f, 0.08f, 0.12f, 0.88f);
+            game.shapeRenderer.rect(bx, by, bw, bh);
+            game.shapeRenderer.end();
+
+            game.shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
+            game.shapeRenderer.setColor(bannerColor);
+            game.shapeRenderer.rect(bx, by, bw, bh);
+            game.shapeRenderer.end();
+
+            game.batch.begin();
+            game.font.setColor(bannerColor);
+            game.font.draw(game.batch, bannerLayout, bx + 14f, by + (bh + bannerLayout.height) / 2f);
             game.batch.end();
         }
     }
@@ -362,13 +442,11 @@ public class GameScreen implements Screen {
         game.shapeRenderer.setProjectionMatrix(hudViewport.getCamera().combined);
         game.shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
 
-        // Dark circular backdrop + red outer ring
         game.shapeRenderer.setColor(0.95f, 0.15f, 0.15f, 0.9f);
         game.shapeRenderer.circle(alertX, alertY, 42f * pulse, 32);
         game.shapeRenderer.setColor(0.12f, 0.06f, 0.06f, 0.92f);
         game.shapeRenderer.circle(alertX, alertY, 36f * pulse, 32);
 
-        // Red exclamation mark (!)
         game.shapeRenderer.setColor(com.badlogic.gdx.graphics.Color.RED);
         game.shapeRenderer.rect(alertX - 6f * pulse, alertY - 5f * pulse, 12f * pulse, 32f * pulse);
         game.shapeRenderer.circle(alertX, alertY - 19f * pulse, 7f * pulse, 20);
@@ -415,7 +493,6 @@ public class GameScreen implements Screen {
                     }
                     if ("merchant".equals(name)) {
                         merchant = new Merchant(x, y, 104f, 96f);
-                        
                     }
                     if ("lucky_man".equals(name)) {
                         luckyMan = new LuckyMan(x, y, 104f, 96f);
@@ -476,7 +553,6 @@ public class GameScreen implements Screen {
 
     @Override
     public void resize(int width, int height) {
-
         hudViewport.update(width, height, true);
         viewport.update(width, height);
         if (uiViewport != null) {

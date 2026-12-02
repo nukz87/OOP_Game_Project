@@ -273,7 +273,6 @@ public class ScheduleSetupView {
             float ty = cellsTop - r * rowHeight - (rowHeight - statusLayout.height) / 2f;
             font.draw(batch, statusLayout, tx, ty);
         }
-        font.getData().setScale(prevScaleX, prevScaleY);
 
         Array<CourseSession> sessions = manager.getSessions();
         for (int i = 0; i < sessions.size; i++) {
@@ -288,9 +287,15 @@ public class ScheduleSetupView {
 
             font.setColor(Color.WHITE);
             font.draw(batch, displayName, cr.x + 6f, cr.y + cr.height - 6f);
-            font.draw(batch, cs.getRoomText() + " (T" + cs.getStartPeriod() + "-" + cs.getEndPeriod() + ")", cr.x + 6f, cr.y + 16f);
+            font.draw(
+                batch,
+                cs.getRoomText() + " (T" + cs.getStartPeriod().sessionId + "-" + cs.getEndPeriod().sessionId + ")",
+                cr.x + 6f,
+                cr.y + 15f
+            );
             font.draw(batch, "x", xr.x + 5f, xr.y + 13f);
         }
+        font.getData().setScale(prevScaleX, prevScaleY);
 
         font.setColor(Color.WHITE);
         font.draw(batch, "Xóa hết", clearButton.x + 20f, clearButton.y + 18f);
