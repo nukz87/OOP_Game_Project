@@ -41,11 +41,11 @@ public class BlocksManager {
                 { true, true, true }
         };
 
-        shapePool.add(new Blocks(singleDot, Color.PINK, "single", false, 0, 15));
+        shapePool.add(new Blocks(singleDot, Color.PINK, "single", true, 0, 15));
         shapePool.add(new Blocks(square2x2, Color.YELLOW, "square2x2", true, 0, 50));
-        shapePool.add(new Blocks(square3x3, Color.SCARLET, "square3x3", false, 0, 120));
-        shapePool.add(new Blocks(bar4, Color.CYAN, "bar4", false, 0, 60));
-        shapePool.add(new Blocks(bar3, Color.ROYAL, "bar3", false, 0, 40));
+        shapePool.add(new Blocks(square3x3, Color.SCARLET, "square3x3", true, 0, 120));
+        shapePool.add(new Blocks(bar4, Color.CYAN, "bar4", true, 0, 60));
+        shapePool.add(new Blocks(bar3, Color.ROYAL, "bar3", true, 0, 40));
     }
 
     public Blocks createRandomBlock() {

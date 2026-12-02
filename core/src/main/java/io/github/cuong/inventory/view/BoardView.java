@@ -12,8 +12,8 @@ import io.github.cuong.inventory.model.PlacedBlock;
 
 public class BoardView {
     private final Board boardLogic;
-    private final Color emptyCellColor = new Color(0.25f, 0.25f, 0.35f, 1f);
-    private final Color gridBorderColor = new Color(0.18f, 0.18f, 0.25f, 1f);
+    private final Color emptyCellColor = new Color(0.55f, 0.38f, 0.22f, 1f);
+    private final Color gridBorderColor = new Color(0.35f, 0.23f, 0.13f, 1f);
     private final Color highlightOk = new Color(0.2f, 0.9f, 0.2f, 0.55f);
     private final Color highlightFail = new Color(0.9f, 0.2f, 0.2f, 0.55f);
 
@@ -53,6 +53,7 @@ public class BoardView {
         }
 
         // 2. Vẽ từng ô nền (bỏ qua hoàn toàn các ô cố định/bị khóa để giữ trong suốt)
+        shapeRenderer.setColor(emptyCellColor);
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
                 PlacedBlock pb = boardLogic.getBlockAt(r, c);
@@ -63,8 +64,6 @@ public class BoardView {
                 float x = cellPixelX(c);
                 float y = cellPixelY(r);
 
-                Color cellColor = grid[r][c];
-                shapeRenderer.setColor(cellColor == null ? emptyCellColor : cellColor);
                 shapeRenderer.rect(
                         x + GameConfig.CELL_GAP / 2f,
                         y + GameConfig.CELL_GAP / 2f,
