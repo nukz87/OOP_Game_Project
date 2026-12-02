@@ -73,9 +73,9 @@ public class ScheduleSetupView {
 
     public Rectangle getCourseRect(CourseSession cs) {
         int col = cs.getDay() - 1;
-        int span = cs.getEndPeriod() - cs.getStartPeriod() + 1;
+        int span = cs.getEndPeriod().sessionId - cs.getStartPeriod().sessionId + 1;
         float x = gridBounds.x + timeColWidth + col * dayColWidth + 3f;
-        float topY = gridBounds.y + gridBounds.height - headerHeight - (cs.getStartPeriod() - 1) * rowHeight;
+        float topY = gridBounds.y + gridBounds.height - headerHeight - (cs.getStartPeriod().sessionId - 1) * rowHeight;
         float h = span * rowHeight - 2f;
         return new Rectangle(x, topY - h - 1f, dayColWidth - 6f, h);
     }

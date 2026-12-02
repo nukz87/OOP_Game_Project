@@ -1,4 +1,4 @@
-package io.github.cuong.managers;
+package io.github.cuong.schedule.model;
 
 public class Session {
     public int sessionId;
@@ -12,7 +12,7 @@ public class Session {
     }
 
     public static final Session[] FIXED_SESSIONS = {
-            new Session(1, 6 + 45/60f, 7 + 30/60f ),
+            new Session(1, 6 + 45/60f, 7 + 30/60f),
             new Session(2, 7 + 30/60f, 8 + 15/60f),
             new Session(3, 8 + 25/60f, 9 + 10/60f),
             new Session(4, 9 + 20/60f, 10 + 5/60f),

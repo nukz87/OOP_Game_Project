@@ -1,8 +1,13 @@
 package io.github.cuong.schedule.model;
 
+import java.util.List;
+import java.util.ArrayList;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Array;
+
+import io.github.cuong.managers.TimeManager;
+import io.github.cuong.objects.ClassRoom;
 
 public class ScheduleManager {
     public static class SubjectInfo {
@@ -28,14 +33,27 @@ public class ScheduleManager {
         new SubjectInfo("Vật lý Đại cương II", "Vật lý ĐC II", 2, new Color(0.84f, 0.44f, 0.22f, 1f))
     };
 
-    private static final String[] LOCATIONS = {"D3", "D5", "D7", "D9", "D6", "D8"};
-    private static final int[] ROOM_NUMBERS = {101, 201, 204, 302, 305, 401};
+    List<ClassRoom> buildingList;
+    private static final String[] LOCATIONS = {"D3", "D5"};
+    private static final int[] ROOM_NUMBERS = 
+        {101, 102, 103, 104, 105, 
+        201, 202, 203, 204, 205,
+        301, 302, 303, 304, 305,
+        401, 402, 403, 404, 405,
+        501, 502, 503, 504, 505};
 
     private final Array<CourseSession> placedCourses;
     private boolean isConfirmed = false;
 
-    public ScheduleManager() {
+    public ScheduleManager(List<ClassRoom> buildingList) {
         placedCourses = new Array<>();
+        this.buildingList = buildingList;
+    }
+
+    public void update(float delta, TimeManager timeManager) {
+        for (CourseSession course : placedCourses) {
+            course.update(delta, timeManager);
+        }
     }
 
     public void clearAll() {
@@ -58,7 +76,7 @@ public class ScheduleManager {
             CourseSession cs = placedCourses.get(i);
             if (cs.getSubjectName().equals(targetName)) continue;
             if (cs.getDay() == day) {
-                boolean overlap = !(endPeriod < cs.getStartPeriod() || cs.getEndPeriod() < startPeriod);
+                boolean overlap = !(endPeriod < cs.getStartPeriod().sessionId || cs.getEndPeriod().sessionId < startPeriod);
                 if (overlap) return false;
             }
         }
@@ -69,7 +87,7 @@ public class ScheduleManager {
         if (!canPlace(subjectIdx, day, startPeriod)) return false;
 
         SubjectInfo info = SUBJECTS[subjectIdx];
-        String loc = randomLoc();
+        ClassRoom loc = randomLoc();
         int room = randomRoom();
 
         for (int i = placedCourses.size - 1; i >= 0; i--) {
@@ -136,7 +154,7 @@ public class ScheduleManager {
         return null;
     }
 
-    private String randomLoc() { return LOCATIONS[MathUtils.random(LOCATIONS.length - 1)]; }
+    private ClassRoom randomLoc() { return buildingList.get(MathUtils.random(buildingList.size()-1)); }
     private int randomRoom() { return ROOM_NUMBERS[MathUtils.random(ROOM_NUMBERS.length - 1)]; }
 
     public Array<CourseSession> getSessions() { return placedCourses; }

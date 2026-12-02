@@ -1,6 +1,8 @@
 package io.github.cuong.managers;
 
 import io.github.cuong.objects.ClassRoom;
+import io.github.cuong.schedule.model.Session;
+
 import java.util.ArrayList;
 import java.util.List;
 import com.badlogic.gdx.Input;
@@ -61,10 +63,10 @@ public class ClassSession {
             showPrompt = true;
         }
 
-        System.out.println("isRunning: " + isRunning + ", isPlayerInRange: " + room.isPlayerInRange + ", showPrompt: " + showPrompt);
-        System.out.println("Current Time: " + timeManager.getFormattedTime() + ", Current Day: " + timeManager.currentDay);
-        System.out.println("Class Session: " + subjectName + ", Start: " + sessionStart.start + ", End: " + sessionEnd.end + ", Day: " + dayTime);
-        System.out.println("isAttended: " + isAttended);
+        // System.out.println("isRunning: " + isRunning + ", isPlayerInRange: " + room.isPlayerInRange + ", showPrompt: " + showPrompt);
+        // System.out.println("Current Time: " + timeManager.getFormattedTime() + ", Current Day: " + timeManager.currentDay);
+        // System.out.println("Class Session: " + subjectName + ", Start: " + sessionStart.start + ", End: " + sessionEnd.end + ", Day: " + dayTime);
+        // System.out.println("isAttended: " + isAttended);
 
         checkClassAttended();
         if (!isRunning) {

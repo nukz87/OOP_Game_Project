@@ -1,5 +1,6 @@
 package io.github.cuong.schedule.controller;
 
+import java.util.List;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
@@ -13,9 +14,10 @@ import io.github.cuong.schedule.model.CourseSession;
 import io.github.cuong.schedule.model.ScheduleManager;
 import io.github.cuong.schedule.view.ScheduleOverlayView;
 import io.github.cuong.schedule.view.ScheduleSetupView;
+import io.github.cuong.objects.ClassRoom;
 
 public class ScheduleController {
-    private final ScheduleManager manager;
+    public ScheduleManager manager;
     private final ScheduleSetupView setupView;
     private final ScheduleOverlayView overlayView;
 
@@ -23,12 +25,15 @@ public class ScheduleController {
     private final Vector2 touchPos;
     private int draggingSubjectIdx = -1;
 
-    public ScheduleController(float worldWidth, float worldHeight) {
-        manager = new ScheduleManager();
+    List<ClassRoom> buildingList;
+
+    public ScheduleController(float worldWidth, float worldHeight, List<ClassRoom> buildingList) {
+        manager = new ScheduleManager(buildingList);
         setupView = new ScheduleSetupView(worldWidth, worldHeight);
         overlayView = new ScheduleOverlayView(worldWidth, worldHeight);
         isOverlayOpen = false;
         touchPos = new Vector2();
+        this.buildingList = buildingList;
     }
 
     public void handleInput(Viewport viewport) {
@@ -41,7 +46,6 @@ public class ScheduleController {
 
         if (!manager.isConfirmed()) {
             if (Gdx.input.justTouched()) {
-                // 1. Kiểm tra bấm nút Xóa nhỏ [x] trên khối môn đã xếp
                 Array<CourseSession> sessions = manager.getSessions();
                 for (int i = sessions.size - 1; i >= 0; i--) {
                     CourseSession cs = sessions.get(i);
@@ -53,21 +57,18 @@ public class ScheduleController {
                         manager.removeSubject(subIdx);
                         return;
                     }
-                    // 2. Bắt đầu kéo một khối môn đã nằm trên lưới để di chuyển vị trí
                     if (cr.contains(touchPos.x, touchPos.y)) {
                         draggingSubjectIdx = subIdx;
                         return;
                     }
                 }
 
-                // 3. Bắt đầu kéo thẻ môn từ danh sách bên trái
                 int cardIdx = setupView.getCardSubjectAt(touchPos.x, touchPos.y);
                 if (cardIdx != -1) {
                     draggingSubjectIdx = cardIdx;
                     return;
                 }
 
-                // 4. Các nút chức năng phía dưới
                 if (setupView.isClearClicked(touchPos.x, touchPos.y)) {
                     manager.clearAll();
                 } else if (setupView.isAutoFillClicked(touchPos.x, touchPos.y)) {
@@ -76,7 +77,6 @@ public class ScheduleController {
                     manager.setConfirmed(true);
                 }
             } else if (!Gdx.input.isTouched() && draggingSubjectIdx != -1) {
-                // 5. Thả chuột -> đặt môn vào ô tiết trên lưới
                 int[] cell = setupView.getGridCellAt(touchPos.x, touchPos.y);
                 if (cell != null) {
                     manager.placeSubject(draggingSubjectIdx, cell[0], cell[1]);
