@@ -1,43 +1,51 @@
 package io.github.cuong.screens;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
-import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.utils.ScreenUtils;
-import com.badlogic.gdx.math.Rectangle;
-import com.badlogic.gdx.math.Polygon;
-import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.utils.viewport.FitViewport;
-import com.badlogic.gdx.utils.viewport.ScreenViewport;
-import com.badlogic.gdx.utils.viewport.Viewport;
 import com.badlogic.gdx.maps.MapLayer;
 import com.badlogic.gdx.maps.MapObject;
+import com.badlogic.gdx.maps.objects.PolygonMapObject;
 import com.badlogic.gdx.maps.objects.RectangleMapObject;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TmxMapLoader;
 import com.badlogic.gdx.maps.tiled.objects.TiledMapTileMapObject;
 import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
-import com.badlogic.gdx.maps.objects.PolygonMapObject;
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Polygon;
+import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.utils.ScreenUtils;
+import com.badlogic.gdx.utils.viewport.FitViewport;
+import com.badlogic.gdx.utils.viewport.ScreenViewport;
+import com.badlogic.gdx.utils.viewport.Viewport;
 
 import io.github.cuong.Main;
 import io.github.cuong.levels.LevelConfig;
-import io.github.cuong.entities.*;
-import io.github.cuong.managers.*;
-import io.github.cuong.objects.*;
-import io.github.cuong.ui.*;
+import io.github.cuong.entities.Guard;
+import io.github.cuong.entities.Player;
+import io.github.cuong.inventory.controller.InventoryController;
+import io.github.cuong.managers.TimeManager;
+import io.github.cuong.objects.BuildingSprite;
+import io.github.cuong.objects.ClassRoom;
+import io.github.cuong.objects.LuckyMan;
+import io.github.cuong.objects.MangoTree;
+import io.github.cuong.objects.Merchant;
 import io.github.cuong.schedule.controller.ScheduleController;
 import io.github.cuong.schedule.view.RoomSelectOverlayView;
-import io.github.cuong.inventory.controller.InventoryController;
+import io.github.cuong.ui.GradeOverlayView;
+import io.github.cuong.ui.HUD;
 
 public class GameScreen implements Screen {
     public static final float V_WIDTH = 800f;
@@ -52,19 +60,22 @@ public class GameScreen implements Screen {
     private Merchant merchant;
     private LuckyMan luckyMan;
     private Guard guard;
+    private Rectangle guardRange;
     private HUD HUD;
     private GradeOverlayView gradeOverlayView;
     private RoomSelectOverlayView roomSelectOverlayView;
     private InventoryController inventoryController;
     private ScheduleController scheduleController;
-    private ClassSession classSession;
-    private List<BuildingSprite> buildings;
 
-    public List<Rectangle> obstacles;
-    public List<Polygon> polyObstacles;
+    private List<BuildingSprite> buildings;
+    private List<Rectangle> obstacles;
+    private List<Polygon> polyObstacles;
     private List<MangoTree> mangoTrees;
-    public List<ClassRoom> buildingList;
-    private record WorldSprite(float y, Runnable draw) {}
+    private List<ClassRoom> buildingList;
+    private List<Vector2> guardPath;
+
+    private record WorldSprite(float y, Runnable draw) {
+    }
 
     private boolean isInventoryOpen = false;
     private boolean isGradeOpen = false;
@@ -111,10 +122,10 @@ public class GameScreen implements Screen {
         mangoTrees = new ArrayList<>();
         buildings = new ArrayList<>();
         buildingList = new ArrayList<>();
+        guardPath = new ArrayList<>();
 
         player = new Player(V_WIDTH / 2f, V_HEIGHT / 2f);
         timeManager = new TimeManager();
-        guard = new Guard(V_WIDTH / 2f - 200f, V_HEIGHT / 2f);
 
         obstacles = new ArrayList<>();
         polyObstacles = new ArrayList<>();
@@ -201,7 +212,8 @@ public class GameScreen implements Screen {
         if (!gameplayBlocked) {
             for (MangoTree mangoTree : mangoTrees) {
                 mangoTree.update(delta, player);
-                if (mangoTree.isPlayerInRange) isPlayerInMangoRange = true;
+                if (mangoTree.isPlayerInRange)
+                    isPlayerInMangoRange = true;
             }
             merchant.update(delta, player);
             for (ClassRoom building : buildingList) {
@@ -247,8 +259,11 @@ public class GameScreen implements Screen {
 
             if (!isInventoryOpen && !luckyMan.isOpen() && activeBuildingForRooms == null) {
                 player.update(delta, obstacles, polyObstacles);
-            } else if (isInventoryOpen) {
-                inventoryController.update(delta);
+            } else {
+                player.recoverStamina(delta);
+                if (isInventoryOpen) {
+                    inventoryController.update(delta);
+                }
             }
 
             timeManager.update(delta);
@@ -278,7 +293,7 @@ public class GameScreen implements Screen {
         float lerp = 5.0f;
         camera.position.x += (player.position.x - camera.position.x) * lerp * delta;
         camera.position.y += (player.position.y - camera.position.y) * lerp * delta;
-        camera.update();
+        updateCamera();
 
         float pad = 64f;
         float viewWidth = camera.viewportWidth * camera.zoom + pad * 2;
@@ -327,13 +342,13 @@ public class GameScreen implements Screen {
         if (!isInventoryOpen && !luckyMan.isOpen() && !gameplayBlocked) {
             if (isPlayerInMangoRange) {
                 game.font.setColor(com.badlogic.gdx.graphics.Color.YELLOW);
-                game.font.draw(game.batch, "[E] Hai xoai", V_WIDTH / 2f - 45f, 60f);
+                game.font.draw(game.batch, "[E] Hái xoài", V_WIDTH / 2f - 45f, 60f);
             } else if (merchant.isPlayerInRange) {
                 game.font.setColor(com.badlogic.gdx.graphics.Color.GOLD);
-                game.font.draw(game.batch, "[E] Cua hang (Ban do)", V_WIDTH / 2f - 80f, 60f);
+                game.font.draw(game.batch, "[E] Cửa hàng (Bán đồ)", V_WIDTH / 2f - 80f, 60f);
             } else if (luckyMan.isPlayerInRange) {
                 game.font.setColor(com.badlogic.gdx.graphics.Color.MAGENTA);
-                game.font.draw(game.batch, "[E] Lucky Man (Ca cuoc)", V_WIDTH / 2f - 82f, 60f);
+                game.font.draw(game.batch, "[E] Lucky Man (Cá cược)", V_WIDTH / 2f - 82f, 60f);
             } else {
                 game.font.setColor(com.badlogic.gdx.graphics.Color.BLUE);
                 for (ClassRoom building : buildingList) {
@@ -343,8 +358,9 @@ public class GameScreen implements Screen {
         }
         game.batch.end();
 
-        hudViewport.apply();
-        game.batch.setProjectionMatrix(hudViewport.getCamera().combined);
+        uiViewport.apply();
+        game.shapeRenderer.setProjectionMatrix(uiViewport.getCamera().combined);
+        game.batch.setProjectionMatrix(uiViewport.getCamera().combined);
 
         HUD.renderShapes(game.shapeRenderer, player);
         HUD.renderText(game.batch, game.font, player, timeManager);
@@ -396,7 +412,8 @@ public class GameScreen implements Screen {
             Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
 
             game.shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-            roomSelectOverlayView.drawShapes(game.shapeRenderer, activeBuildingForRooms, scheduleController.getManager(), timeManager);
+            roomSelectOverlayView.drawShapes(game.shapeRenderer, activeBuildingForRooms,
+                    scheduleController.getManager(), timeManager);
             game.shapeRenderer.end();
 
             game.shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
@@ -404,7 +421,8 @@ public class GameScreen implements Screen {
             game.shapeRenderer.end();
 
             game.batch.begin();
-            roomSelectOverlayView.drawText(game.batch, game.font, activeBuildingForRooms, scheduleController.getManager(), timeManager);
+            roomSelectOverlayView.drawText(game.batch, game.font, activeBuildingForRooms,
+                    scheduleController.getManager(), timeManager);
             game.batch.end();
         }
 
@@ -433,6 +451,29 @@ public class GameScreen implements Screen {
             game.font.draw(game.batch, bannerLayout, bx + 14f, by + (bh + bannerLayout.height) / 2f);
             game.batch.end();
         }
+    }
+
+    private void updateCamera() {
+        int mapCols = map.getProperties().get("width", Integer.class);
+        int mapRows = map.getProperties().get("height", Integer.class);
+        int tileW = map.getProperties().get("tilewidth", Integer.class);
+        int tileH = map.getProperties().get("tileheight", Integer.class);
+        float worldW = mapCols * tileW;
+        float worldH = mapRows * tileH;
+
+        float halfViewW = (camera.viewportWidth * camera.zoom) / 2f;
+        float halfViewH = (camera.viewportHeight * camera.zoom) / 2f;
+
+        float camX = (worldW > halfViewW * 2f)
+                ? MathUtils.clamp(player.position.x, halfViewW, worldW - halfViewW)
+                : worldW / 2f;
+
+        float camY = (worldH > halfViewH * 2f)
+                ? MathUtils.clamp(player.position.y, halfViewH, worldH - halfViewH)
+                : worldH / 2f;
+
+        camera.position.set(camX, camY, 0f);
+        camera.update();
     }
 
     private float alertPulseTime = 0f;
@@ -468,11 +509,13 @@ public class GameScreen implements Screen {
             sprites.add(new WorldSprite(tree.positionY, () -> tree.render(game.batch)));
         }
         for (BuildingSprite building : buildings) {
-            sprites.add(new WorldSprite(building.getPositionY() + building.getHeight(), () -> building.render(game.batch)));
+            sprites.add(
+                    new WorldSprite(building.getPositionY() + building.getHeight(), () -> building.render(game.batch)));
         }
 
         sprites.add(new WorldSprite(merchant.positionY, () -> merchant.render(game.batch)));
         sprites.add(new WorldSprite(luckyMan.positionY, () -> luckyMan.render(game.batch)));
+        sprites.add(new WorldSprite(guard.position.y, () -> guard.render(game.batch)));
         sprites.add(new WorldSprite(player.position.y, () -> player.render(game.batch)));
 
         sprites.sort((a, b) -> Float.compare(b.y(), a.y()));
@@ -492,23 +535,61 @@ public class GameScreen implements Screen {
                     String name = obj.getName();
                     float x = obj.getProperties().get("x", Float.class);
                     float y = obj.getProperties().get("y", Float.class);
+                    float h = rect.height;
+                    float w = rect.width;
                     if ("buildingD3".equals(name)) {
-                        buildingList.add(new ClassRoom("D3", x, y, 1056, 256));
+                        buildingList.add(new ClassRoom("D3", x, y, w, h));
                     }
                     if ("buildingD5".equals(name)) {
-                        buildingList.add(new ClassRoom("D5", x, y, 831, 256));
+                        buildingList.add(new ClassRoom("D5", x, y, w, h));
                     }
                     if ("merchant".equals(name)) {
-                        merchant = new Merchant(x, y, 104f, 96f);
+                        merchant = new Merchant(x, y, w, h);
                     }
                     if ("lucky_man".equals(name)) {
-                        luckyMan = new LuckyMan(x, y, 104f, 96f);
+                        luckyMan = new LuckyMan(x, y, w, h);
                     }
                 }
                 if (obj instanceof PolygonMapObject polyObj) {
                     Polygon poly = new Polygon(polyObj.getPolygon().getTransformedVertices());
                     polyObstacles.add(poly);
                 }
+            }
+        }
+
+        MapLayer buildingLayer = map.getLayers().get("Buildings");
+        if (buildingLayer != null) {
+            for (MapObject obj : buildingLayer.getObjects()) {
+                if (obj instanceof TiledMapTileMapObject tileObj) {
+                    TextureRegion region = tileObj.getTile().getTextureRegion();
+                    float x = tileObj.getX();
+                    float y = tileObj.getY();
+                    float width = region.getRegionWidth() * tileObj.getScaleX();
+                    float height = region.getRegionHeight() * tileObj.getScaleY();
+
+                    buildings.add(new BuildingSprite(region, x, y, width, height));
+                }
+            }
+        }
+
+        MapLayer guardLayer = map.getLayers().get("GuardPath");
+        if (guardLayer != null) {
+            List<MapObject> points = new ArrayList<>();
+            for (MapObject obj : guardLayer.getObjects()) {
+
+                if (obj.getName() != null && obj.getName().startsWith("guard_")) {
+                    points.add(obj);
+                }
+                if (obj.getName() != null && "guard1_range".equals(obj.getName())
+                        && obj instanceof RectangleMapObject) {
+                    guardRange = ((RectangleMapObject) obj).getRectangle();
+                }
+            }
+            points.sort(Comparator.comparing(MapObject::getName));
+            for (MapObject obj : points) {
+                float x = obj.getProperties().get("x", Float.class);
+                float y = obj.getProperties().get("y", Float.class);
+                guardPath.add(new Vector2(x, y));
             }
         }
 
@@ -525,20 +606,8 @@ public class GameScreen implements Screen {
                 if ("mango_tree".equals(name)) {
                     mangoTrees.add(new MangoTree(x, y, 30f, 30f));
                 }
-            }
-        }
-
-        MapLayer buildingLayer = map.getLayers().get("Buildings");
-        if (buildingLayer != null) {
-            for (MapObject obj : buildingLayer.getObjects()) {
-                if (obj instanceof TiledMapTileMapObject tileObj) {
-                    TextureRegion region = tileObj.getTile().getTextureRegion();
-                    float x = tileObj.getX();
-                    float y = tileObj.getY();
-                    float width = region.getRegionWidth() * tileObj.getScaleX();
-                    float height = region.getRegionHeight() * tileObj.getScaleY();
-
-                    buildings.add(new BuildingSprite(region, x, y, width, height));
+                if ("guard".equals(name)) {
+                    guard = new Guard(x, y, guardPath, guardRange);
                 }
             }
         }
@@ -585,6 +654,7 @@ public class GameScreen implements Screen {
     @Override
     public void dispose() {
         player.dispose();
+        guard.dispose();
         for (MangoTree mangoTree : mangoTrees) {
             mangoTree.dispose();
         }
@@ -594,6 +664,12 @@ public class GameScreen implements Screen {
         mapRenderer.dispose();
         for (ClassRoom building : buildingList) {
             building.dispose();
+        }
+        if (inventoryController != null) {
+            inventoryController.dispose();
+        }
+        if (HUD != null) {
+            HUD.dispose();
         }
     }
 }

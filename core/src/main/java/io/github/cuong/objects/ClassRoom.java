@@ -29,7 +29,7 @@ public class ClassRoom {
         this.width = width;
         this.height = height;
         
-        this.interactArea = new Rectangle((positionX + (width - 64f)/2f) - 40f, positionY - 30f,80f, 40f);
+        this.interactArea = new Rectangle((positionX + width/2f) - 40f, positionY - 80f,80f, 100f);
 
         bounds = new Rectangle(positionX, positionY, width, height);
     }

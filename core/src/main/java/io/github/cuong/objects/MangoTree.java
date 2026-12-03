@@ -20,7 +20,6 @@ public class MangoTree {
     public float stealProgress = 0;
     public final float TIME_TO_STEAL = 2.5f;
     public boolean isPlayerInRange = false;
-    private boolean isWaiting = false;
     private final MapObjectSprite sprite;
 
     public MangoTree(float positionX, float positionY, float width, float height) {

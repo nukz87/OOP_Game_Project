@@ -1,5 +1,7 @@
 package io.github.cuong.entities;
 
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Circle;
@@ -17,37 +19,33 @@ public class Guard {
     public float height = 32f;
 
     public float currentSpeed;
-    public float speedWalk = 100f;
-    public float speedChase = 230f;
-    public float walkRange = 300f;
+    private float speedWalk = 80f;
+    private float speedChase = 200f;
 
-    public Vector2 pointA, pointB;
-    public List<Vector2> pointList;
-    public Vector2 currentTargetX;
-    public float radiusDetect = 150f;
-    public float radiusView = 200f;
+    private List<Vector2> pointList;
+    private Vector2 currentTargetX;
+    private float radiusDetect = 150f;
     public boolean playerCatched = false;
-    public Circle detectRange;
+    private Circle detectRange;
+    private Rectangle guardRange;
 
     private enum State {
         WALK,
         CHASE
     };
 
-    public State currentState = State.WALK;
+    private State currentState = State.WALK;
+    private Direction4 facingDirection = Direction4.DOWN;
+    private final CharacterAnimator animator;
 
-    public Guard(float positionX, float positionY) {
+    public Guard(float positionX, float positionY, List<Vector2> guardPath, Rectangle guardRange) {
         this.position = new Vector2(positionX, positionY);
-        // this.pointA = new Vector2(positionX - 300f, positionY);
-        // this.pointB = new Vector2(positionX + 300f, positionY);
+        this.animator = new CharacterAnimator("guard");
         this.hitbox = new Rectangle(positionX, positionY, width, height);
         this.currentTargetX = new Vector2(positionX, positionY);
         this.detectRange = new Circle(positionX + width / 2f, positionY + height / 2f, radiusDetect);
-        this.pointList = new ArrayList<Vector2>();
-        this.pointList.add(new Vector2(positionX - walkRange, positionY + walkRange));
-        this.pointList.add(new Vector2(positionX + walkRange, positionY + walkRange));
-        this.pointList.add(new Vector2(positionX + walkRange, positionY - walkRange));
-        this.pointList.add(new Vector2(positionX - walkRange, positionY - walkRange));
+        this.pointList = guardPath;
+        this.guardRange = guardRange;
     }
 
     public void update(float delta, Player player) {
@@ -55,24 +53,17 @@ public class Guard {
         hitbox.setPosition(position.x, position.y);
         detectRange.setPosition(position.x + width / 2f, position.y + height / 2f);
 
-        // System.out.println(currentState);
-        // System.out.println(position);
-        // System.out.println(currentTargetX);
-        // System.out.println(pointA);
-        // System.out.println(pointB);
-
         if (currentState == State.WALK) {
-
             handleWalkMovement(delta);
 
-            if (Intersector.overlaps(detectRange, player.hitbox)) {
+            if (Intersector.overlaps(detectRange, player.hitbox) && player.hitbox.overlaps(guardRange)) {
                 currentState = State.CHASE;
                 currentTargetX = player.position;
             }
         } else {
             handleChaseMovement(delta, player);
 
-            if (!Intersector.overlaps(detectRange, player.hitbox)) {
+            if (!Intersector.overlaps(detectRange, player.hitbox) || !player.hitbox.overlaps(guardRange)) {
                 currentState = State.WALK;
             }
 
@@ -86,17 +77,15 @@ public class Guard {
         position.x += dir.x * currentSpeed * delta;
         position.y += dir.y * currentSpeed * delta;
 
+        if (!dir.isZero()) {
+            facingDirection = Direction4.fromVector(dir.x, dir.y);
+        }
+        PlayerState animState = (currentState == State.CHASE) ? PlayerState.RUN : PlayerState.WALK;
+        animator.update(delta, animState, facingDirection);
     }
 
     private void handleWalkMovement(float delta) {
         currentSpeed = speedWalk;
-        // if (currentTargetX != pointA && currentTargetX != pointB) {
-        // currentTargetX = (currentTargetX.dst(pointA) < currentTargetX.dst(pointB)) ?
-        // pointA : pointB;
-        // }
-        // if (position.dst(currentTargetX) <= 5f) {
-        // currentTargetX = (currentTargetX == pointA) ? pointB : pointA;
-        // }
 
         int checkTargetPoint = -1;
         int minDist = 0;
@@ -130,7 +119,6 @@ public class Guard {
 
     private void catchPlayer(Player player) {
         playerCatched = true;
-        player.mangoCount = 0;
         player.position.set(50f, 50f);
         player.hitbox.setPosition(player.position.x, player.position.y);
     }
@@ -139,11 +127,22 @@ public class Guard {
         return currentState == State.CHASE;
     }
 
+    public void render(SpriteBatch batch) {
+        TextureRegion frame = animator.getCurrentFrame();
+        if (frame != null) {
+            batch.draw(frame, position.x, position.y, width, height);
+        }
+    }
+
     public void renderBody(ShapeRenderer shapeRenderer) {
+        if (!animator.hasLoadedFrames() || animator.getCurrentFrame() == null) {
+            shapeRenderer.setColor(Color.RED);
+            shapeRenderer.rect(position.x, position.y, width, height);
+        }
+    }
 
-        shapeRenderer.setColor(Color.RED);
-        shapeRenderer.rect(position.x, position.y, width, height);
-
+    public void dispose() {
+        animator.dispose();
     }
 
     public void renderDebug(ShapeRenderer shapeRenderer) {

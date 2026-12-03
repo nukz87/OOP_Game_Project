@@ -30,6 +30,14 @@ public class LuckyMan {
     private static final float ROLL_BOX_Y = PANEL_Y + (PANEL_H - ROLL_BOX_H) / 2f;
     private static final int BET_STEP = 10;
 
+    // Kết quả định sẵn (các số từ 1 đến 10) cho 10 lần chơi đầu tiên.
+    // Từ lần thứ 11 trở đi sẽ roll ngẫu nhiên thực sự từ 1 đến 10.
+    private static final int[] SCRIPTED_FIRST_10_ROLLS = {
+            2, 4, 7, 6, 3,
+            8, 10, 1, 4, 2
+    };
+    private int rollCount = 0;
+
     public float positionX;
     public float positionY;
     public float width;
@@ -150,7 +158,7 @@ public class LuckyMan {
             return;
         }
 
-        int rolled = MathUtils.random(1, 10);
+        int rolled = rollNumber();
         lastRolledNumber = rolled;
         boolean rolledEven = (rolled % 2 == 0);
         String parityLabel = rolledEven ? "CHAN" : "LE";
@@ -166,6 +174,14 @@ public class LuckyMan {
         }
 
         betAmount = MathUtils.clamp(betAmount, 0, player.gold);
+    }
+
+    private int rollNumber() {
+        if (rollCount < SCRIPTED_FIRST_10_ROLLS.length) {
+            return MathUtils.clamp(SCRIPTED_FIRST_10_ROLLS[rollCount++], 1, 10);
+        }
+        rollCount++;
+        return MathUtils.random(1, 10);
     }
 
     public void render(ShapeRenderer shapeRenderer) {
@@ -227,8 +243,8 @@ public class LuckyMan {
         batch.setProjectionMatrix(uiViewport.getCamera().combined);
         batch.begin();
 
-        drawCenteredText(batch, font, "LUCKY MAN - CHAN LE (1 - 10)", PANEL_X + PANEL_W / 2f, 392f, Color.GOLD);
-        drawCenteredText(batch, font, "Vang hien co: " + (player != null ? player.gold : 0) + " G",
+        drawCenteredText(batch, font, "LUCKY MAN - CHẴN LẺ (1 - 10)", PANEL_X + PANEL_W / 2f, 392f, Color.GOLD);
+        drawCenteredText(batch, font, "Vàng hiện có: " + (player != null ? player.gold : 0) + " G",
                 PANEL_X + PANEL_W / 2f, 348f, Color.WHITE);
 
         drawCenteredText(batch, font, "<", decButton.x + decButton.width / 2f, decButton.y + 26f, Color.WHITE);
@@ -239,11 +255,11 @@ public class LuckyMan {
         drawCenteredText(batch, font, "50%", pct50Button.x + pct50Button.width / 2f, pct50Button.y + 24f, Color.WHITE);
         drawCenteredText(batch, font, "100%", pct100Button.x + pct100Button.width / 2f, pct100Button.y + 24f, Color.WHITE);
 
-        drawCenteredText(batch, font, "CHAN", evenButton.x + evenButton.width / 2f, evenButton.y + 29f, Color.WHITE);
-        drawCenteredText(batch, font, "LE", oddButton.x + oddButton.width / 2f, oddButton.y + 29f, Color.WHITE);
+        drawCenteredText(batch, font, "CHẴN", evenButton.x + evenButton.width / 2f, evenButton.y + 29f, Color.WHITE);
+        drawCenteredText(batch, font, "LẺ", oddButton.x + oddButton.width / 2f, oddButton.y + 29f, Color.WHITE);
 
         drawCenteredText(batch, font, resultText, PANEL_X + PANEL_W / 2f, 106f, resultColor);
-        drawCenteredText(batch, font, "[E / ESC] Dong", PANEL_X + PANEL_W / 2f, 82f, Color.LIGHT_GRAY);
+        drawCenteredText(batch, font, "[E / ESC] Đóng", PANEL_X + PANEL_W / 2f, 82f, Color.LIGHT_GRAY);
 
         if (lastRolledNumber != null) {
             float rollCenterX = ROLL_BOX_X + ROLL_BOX_W / 2f;
@@ -255,7 +271,7 @@ public class LuckyMan {
             font.getData().setScale(4f);
             drawCenteredText(batch, font, String.valueOf(lastRolledNumber), rollCenterX, rollCenterY + 35f, resultColor);
             font.getData().setScale(1.3f);
-            drawCenteredText(batch, font, isEven ? "CHAN" : "LE", rollCenterX, rollCenterY - 35f, resultColor);
+            drawCenteredText(batch, font, isEven ? "CHẴN" : "LẺ", rollCenterX, rollCenterY - 35f, resultColor);
             font.getData().setScale(oldScaleX, oldScaleY);
         }
 

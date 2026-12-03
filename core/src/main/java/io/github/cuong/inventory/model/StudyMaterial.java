@@ -12,14 +12,17 @@ public class StudyMaterial {
     private final String name;
     // Gia vang moi lan mua tai lieu
     private final int price;
-    // Mau o vuong tren ke (trung voi mau mon hoc)
+    // Mau o vuong tren ke (fallback khi chua co anh)
     private final Color color;
+    // Duong dan file anh PNG trong assets/
+    private final String texturePath;
 
-    public StudyMaterial(int subjectIndex, String name, int price, Color color) {
+    public StudyMaterial(int subjectIndex, String name, int price, Color color, String texturePath) {
         this.subjectIndex = subjectIndex;
         this.name = name;
         this.price = price;
         this.color = color;
+        this.texturePath = texturePath;
     }
 
     public int getSubjectIndex() {
@@ -36,5 +39,9 @@ public class StudyMaterial {
 
     public Color getColor() {
         return color;
+    }
+
+    public String getTexturePath() {
+        return texturePath;
     }
 }

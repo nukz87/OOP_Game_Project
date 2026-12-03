@@ -28,14 +28,13 @@ public class GradeOverlayView {
         toggleButton = new Rectangle(worldWidth - 434f, worldHeight - 44f, 134f, 32f);
 
         float w = 520f;
-        float h = 340f;
+        float h = 390f;
         popupBounds = new Rectangle((worldWidth - w) / 2f, (worldHeight - h) / 2f, w, h);
         closeButton = new Rectangle(
-            popupBounds.x + popupBounds.width - 148f,
-            popupBounds.y + popupBounds.height - 33f,
-            136f,
-            24f
-        );
+                popupBounds.x + popupBounds.width - 148f,
+                popupBounds.y + popupBounds.height - 33f,
+                136f,
+                24f);
     }
 
     public boolean isToggleClicked(float x, float y) {
@@ -102,6 +101,10 @@ public class GradeOverlayView {
             sr.setColor(ROW_BG);
             sr.rect(popupBounds.x + 18f, ry, popupBounds.width - 36f, rowH);
         }
+
+        // Nen khung tong ket GPA sinh vien o phia duoi
+        sr.setColor(0.08f, 0.10f, 0.13f, 1f);
+        sr.rect(popupBounds.x + 18f, popupBounds.y + 14f, popupBounds.width - 36f, 48f);
     }
 
     public void drawPopupBorders(ShapeRenderer sr, Player player) {
@@ -118,6 +121,24 @@ public class GradeOverlayView {
             float ry = startY - i * (rowH + gap);
             sr.rect(popupBounds.x + 18f, ry, popupBounds.width - 36f, rowH);
         }
+
+        // Vien vang cho khung tong ket GPA
+        sr.setColor(0.85f, 0.68f, 0.22f, 1f);
+        sr.rect(popupBounds.x + 18f, popupBounds.y + 14f, popupBounds.width - 36f, 48f);
+    }
+
+    // Chon mau hien thi cho gia tri GPA
+    private Color getGpaColor(float gpa) {
+        if (gpa >= 3.2f) {
+            return new Color(0.22f, 0.85f, 0.42f, 1f);
+        }
+        if (gpa >= 2.5f) {
+            return new Color(0.96f, 0.76f, 0.24f, 1f);
+        }
+        if (gpa >= 2.0f) {
+            return Color.ORANGE;
+        }
+        return new Color(0.92f, 0.32f, 0.32f, 1f);
     }
 
     public void drawPopupText(SpriteBatch batch, BitmapFont font, Player player) {
@@ -131,7 +152,13 @@ public class GradeOverlayView {
 
         font.setColor(new Color(0.45f, 0.78f, 0.88f, 1f));
         font.draw(batch, "TÊN MÔN HỌC", popupBounds.x + 30f, popupBounds.y + popupBounds.height - 54f);
-        font.draw(batch, "ĐIỂM HIỆN TẠI", popupBounds.x + popupBounds.width - 145f, popupBounds.y + popupBounds.height - 54f);
+
+        // Can le phai chuan cho tieu de cot diem de khong bi tran khung
+        String colRightTitle = "ĐIỂM HỌC PHẦN HIỆN TẠI";
+        layout.setText(font, colRightTitle);
+        float colRightX = popupBounds.x + popupBounds.width - 28f - layout.width;
+        float gradeCenterX = colRightX + layout.width / 2f;
+        font.draw(batch, layout, colRightX, popupBounds.y + popupBounds.height - 54f);
 
         List<SubjectGrade> grades = player.getSubjectGrades();
         float startY = popupBounds.y + popupBounds.height - 108f;
@@ -143,14 +170,30 @@ public class GradeOverlayView {
             float ry = startY - i * (rowH + gap);
 
             font.setColor(Color.WHITE);
-            font.draw(batch, sg.getSubjectName(), popupBounds.x + 30f, ry + 23f);
+            font.draw(batch, sg.getSubjectName() + " (" + sg.getCredits() + " TC)", popupBounds.x + 30f, ry + 23f);
 
             CourseGrade grade = sg.getGrade();
             font.setColor(getGradeColor(grade));
             layout.setText(font, grade.getLabel());
             font.draw(batch, layout,
-                    popupBounds.x + popupBounds.width - 92f - layout.width / 2f,
+                    gradeCenterX - layout.width / 2f,
                     ry + 23f);
         }
+
+        // Hien thi thong tin GPA sinh vien (tinh theo tin chi, bo chu thang 4.0)
+        float gpa = player.getGpa();
+        font.setColor(new Color(0.45f, 0.78f, 0.88f, 1f));
+        font.draw(batch, "GPA SINH VIÊN", popupBounds.x + 30f, popupBounds.y + 52f);
+
+        font.setColor(Color.LIGHT_GRAY);
+        font.draw(batch, "Xếp loại: " + player.getAcademicRank() + " (" + player.getTotalCredits() + " TC)",
+                popupBounds.x + 30f, popupBounds.y + 31f);
+
+        String gpaText = String.format(java.util.Locale.US, "%.2f", gpa);
+        font.setColor(getGpaColor(gpa));
+        layout.setText(font, gpaText);
+        font.draw(batch, layout,
+                popupBounds.x + popupBounds.width - 34f - layout.width,
+                popupBounds.y + 44f);
     }
 }

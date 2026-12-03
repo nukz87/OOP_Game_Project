@@ -146,10 +146,19 @@ public class InventoryController {
     // Khoi tao 6 tai lieu on thi tuong ung 6 mon hoc (Giai tich I -> Vat ly DC II)
     private void initStudyMaterials() {
         studyMaterials.clear();
-        int[] prices = { 250, 250, 250, 200, 150, 250 };
+        int[] prices = { 150, 150, 150, 150, 100, 100 };
+        String[] texturePaths = {
+                "objects/materials/giai_tich_1.png",
+                "objects/materials/dai_so.png",
+                "objects/materials/oop.png",
+                "objects/materials/xac_suat_tk.png",
+                "objects/materials/triet_hoc.png",
+                "objects/materials/vat_ly_dc_2.png"
+        };
         for (int i = 0; i < ScheduleManager.SUBJECTS.length && i < prices.length; i++) {
             ScheduleManager.SubjectInfo info = ScheduleManager.SUBJECTS[i];
-            studyMaterials.add(new StudyMaterial(i, "TL: " + info.shortName, prices[i], info.badgeColor));
+            studyMaterials.add(new StudyMaterial(
+                    i, "TL: " + info.shortName, prices[i], info.badgeColor, texturePaths[i]));
         }
     }
 
@@ -409,20 +418,20 @@ public class InventoryController {
         font.setColor(new Color(0.7f, 0.7f, 0.8f, 1f));
         if (showShop) {
             if (currentShopTab == ShopView.ShopTab.SELL) {
-                font.draw(batch, "[Chuot Phai / Keo vao Shop] Ban   [TAB] Doi tab   [E / ESC] Dong", 15f, 30f);
+                font.draw(batch, "[Chuột Phải / Kéo vào Shop] Bán   [TAB] Đổi tab   [E / ESC] Đóng", 15f, 30f);
             } else if (currentShopTab == ShopView.ShopTab.UPGRADE) {
-                font.draw(batch, "[Chuot Phai] Mua nang cap   [TAB] Doi tab   [E / ESC] Dong", 15f, 30f);
+                font.draw(batch, "[Chuột Phải] Mua nâng cấp   [TAB] Đổi tab   [E / ESC] Đóng", 15f, 30f);
             } else {
-                font.draw(batch, "[Chuot Phai] Mua tai lieu   [TAB] Doi tab   [E / ESC] Dong", 15f, 30f);
+                font.draw(batch, "[Chuột Phải] Mua tài liệu   [TAB] Đổi tab   [E / ESC] Đóng", 15f, 30f);
             }
         } else if (showTray) {
             if (harvestMinigameView.isActive()) {
-                font.draw(batch, "[Giu SPACE] Nang thanh xanh   [E / ESC] Dong", 15f, 30f);
+                font.draw(batch, "[Giữ SPACE] Nâng thanh xanh   [E / ESC] Đóng", 15f, 30f);
             } else {
-                font.draw(batch, "[Keo vao Inventory] Cat xoai   [R] Xoay   [E / ESC] Dong", 15f, 30f);
+                font.draw(batch, "[Kéo vào Túi đồ] Cất xoài   [R] Xoay   [E / ESC] Đóng", 15f, 30f);
             }
         } else {
-            font.draw(batch, "[R] Rotate   [E / ESC] Close", 15f, 30f);
+            font.draw(batch, "[R] Xoay   [E / ESC] Đóng", 15f, 30f);
         }
 
         if (isGameOver) {
@@ -607,9 +616,6 @@ public class InventoryController {
                     if (draggedPlacedBlock == null) {
                         blocksManager.setCurBlock(null);
                         trayView.clear();
-                        if (player != null) {
-                            player.updateMango();
-                        }
                         if (showTray) {
                             harvestMinigameView.startRound(blocksManager.createRandomBlock());
                         }
@@ -708,5 +714,12 @@ public class InventoryController {
 
     public void resize(int width, int height) {
         viewport.update(width, height, true);
+    }
+
+    // Giai phong texture cua ShopView khi thoat man choi
+    public void dispose() {
+        if (shopView != null) {
+            shopView.dispose();
+        }
     }
 }
