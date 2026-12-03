@@ -34,33 +34,10 @@ public class AssetLoader {
     }
 
     /**
-     * Generates default colored textures programmatically for each shape type.
-     * These can be replaced with actual image files later.
+     * Generates a neutral fallback block texture in case a custom PNG is missing.
      */
     private void generateDefaultTextures() {
-        int cellSize = 64; // Size of each cell in pixels
-
-        // Define colors for each shape type (matching BlocksManager)
-        String[] shapeNames = { "single", "square2x2", "square3x3", "bar4",
-                "bar3", "shapeL", "shapeZ", };
-
-        int[][] colors = {
-                { 255, 192, 203 }, // PINK
-                { 255, 255, 0 }, // YELLOW
-                { 255, 36, 0 }, // SCARLET
-                { 0, 255, 255 }, // CYAN
-                { 65, 105, 225 }, // ROYAL BLUE
-                { 255, 165, 0 }, // ORANGE
-                { 255, 0, 0 }, // RED
-        };
-
-        for (int i = 0; i < shapeNames.length; i++) {
-            TextureRegion region = createColoredTextureRegion(cellSize,
-                    colors[i][0], colors[i][1], colors[i][2]);
-            textureRegions.put(shapeNames[i], region);
-        }
-
-        // Also create a generic block texture for individual cells
+        int cellSize = 64;
         TextureRegion blockTexture = createColoredTextureRegion(cellSize, 100, 100, 100);
         textureRegions.put("block", blockTexture);
     }
@@ -126,17 +103,13 @@ public class AssetLoader {
     public void loadTexture(String name, String filePath) {
         FileHandle file = Gdx.files.internal(filePath);
         if (!file.exists()) {
-            System.out.println("[AssetLoader] Texture file not found (using procedural fallback): " + filePath);
             return;
         }
-        System.out.println("[AssetLoader] Loading texture: " + name + " from " + filePath);
         try {
             Pixmap basePixmap = new Pixmap(file);
             registerRotatedTextures(name, basePixmap);
             basePixmap.dispose();
-            System.out.println("[AssetLoader] Successfully loaded and generated rotations for: " + name);
         } catch (Exception e) {
-            System.err.println("[AssetLoader] Failed to load texture: " + filePath);
             e.printStackTrace();
         }
     }
@@ -187,28 +160,28 @@ public class AssetLoader {
 
         Pixmap dst;
         if (norm == 90) {
-            dst = new Pixmap(h, w, src.getFormat());
+            dst = new Pixmap(h, w, Format.RGBA8888);
             for (int x = 0; x < w; x++) {
                 for (int y = 0; y < h; y++) {
                     dst.drawPixel(h - 1 - y, x, src.getPixel(x, y));
                 }
             }
         } else if (norm == 180) {
-            dst = new Pixmap(w, h, src.getFormat());
+            dst = new Pixmap(w, h, Format.RGBA8888);
             for (int x = 0; x < w; x++) {
                 for (int y = 0; y < h; y++) {
                     dst.drawPixel(w - 1 - x, h - 1 - y, src.getPixel(x, y));
                 }
             }
         } else if (norm == 270) {
-            dst = new Pixmap(h, w, src.getFormat());
+            dst = new Pixmap(h, w, Format.RGBA8888);
             for (int x = 0; x < w; x++) {
                 for (int y = 0; y < h; y++) {
                     dst.drawPixel(y, w - 1 - x, src.getPixel(x, y));
                 }
             }
         } else {
-            dst = new Pixmap(w, h, src.getFormat());
+            dst = new Pixmap(w, h, Format.RGBA8888);
             dst.drawPixmap(src, 0, 0);
         }
         return dst;
