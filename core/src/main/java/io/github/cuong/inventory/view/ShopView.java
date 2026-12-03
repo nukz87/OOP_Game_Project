@@ -57,36 +57,36 @@ public class ShopView {
     private final Color tabInactiveBg = new Color(0.16f, 0.18f, 0.25f, 1f);
     private final Color shelfWood = new Color(0.42f, 0.28f, 0.16f, 1f);
     private final Color shelfShadow = new Color(0.25f, 0.16f, 0.09f, 1f);
-    // Bo nho dem texture cho 6 anh tai lieu on thi
-    private final Map<String, Texture> materialTextures = new HashMap<>();
+    // Bo nho dem texture cho tai lieu on thi va vat pham nang cap
+    private final Map<String, Texture> itemTextures = new HashMap<>();
 
-    // Nap anh tai lieu (chi load 1 lan va giu trong map)
-    private Texture getMaterialTexture(String texturePath) {
+    // Nap anh vat pham (chi load 1 lan va giu trong map)
+    private Texture getItemTexture(String texturePath) {
         if (texturePath == null) {
             return null;
         }
-        if (materialTextures.containsKey(texturePath)) {
-            return materialTextures.get(texturePath);
+        if (itemTextures.containsKey(texturePath)) {
+            return itemTextures.get(texturePath);
         }
         FileHandle file = Gdx.files.internal(texturePath);
         if (!file.exists()) {
-            materialTextures.put(texturePath, null);
+            itemTextures.put(texturePath, null);
             return null;
         }
         Texture texture = new Texture(file);
         texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
-        materialTextures.put(texturePath, texture);
+        itemTextures.put(texturePath, texture);
         return texture;
     }
 
     // Giai phong texture khi dong game
     public void dispose() {
-        for (Texture tex : materialTextures.values()) {
+        for (Texture tex : itemTextures.values()) {
             if (tex != null) {
                 tex.dispose();
             }
         }
-        materialTextures.clear();
+        itemTextures.clear();
     }
 
     public boolean isInsideShopPanel(float mouseX, float mouseY) {
@@ -243,7 +243,7 @@ public class ShopView {
             shapeRenderer.rect(x - 3f, y - 3f, ITEM_SIZE + 6f, ITEM_SIZE + 6f);
 
             // Neu co anh PNG thi ve nen toi nhe de anh sach noi bat; chua co anh thi to mau fallback
-            if (getMaterialTexture(mat.getTexturePath()) != null) {
+            if (getItemTexture(mat.getTexturePath()) != null) {
                 shapeRenderer.setColor(0.18f, 0.21f, 0.27f, 1f);
             } else {
                 shapeRenderer.setColor(mat.getColor());
@@ -303,7 +303,7 @@ public class ShopView {
                 float y = getSlotY(row);
 
                 // Ve anh tai lieu can giua gon trong o 54x54 (chua le 2px moi canh)
-                Texture tex = getMaterialTexture(mat.getTexturePath());
+                Texture tex = getItemTexture(mat.getTexturePath());
                 if (tex != null) {
                     batch.setColor(Color.WHITE);
                     batch.draw(tex, x + 2f, y + 2f, ITEM_SIZE - 4f, ITEM_SIZE - 4f);
@@ -345,7 +345,11 @@ public class ShopView {
             shapeRenderer.setColor(isHovered ? Color.YELLOW : Color.DARK_GRAY);
             shapeRenderer.rect(x - 3f, y - 3f, ITEM_SIZE + 6f, ITEM_SIZE + 6f);
 
-            shapeRenderer.setColor(upg.getColor());
+            if (getItemTexture(upg.getTexturePath()) != null) {
+                shapeRenderer.setColor(0.16f, 0.16f, 0.22f, 1f);
+            } else {
+                shapeRenderer.setColor(upg.getColor());
+            }
             shapeRenderer.rect(x, y, ITEM_SIZE, ITEM_SIZE);
         }
     }
@@ -366,6 +370,12 @@ public class ShopView {
             int col = i % SHELF_COLS;
             float x = getSlotX(col);
             float y = getSlotY(row);
+
+            Texture tex = getItemTexture(upg.getTexturePath());
+            if (tex != null) {
+                batch.setColor(Color.WHITE);
+                batch.draw(tex, x + 2f, y + 2f, ITEM_SIZE - 4f, ITEM_SIZE - 4f);
+            }
 
             // Hien gia nho ngay duoi thanh ke
             font.setColor(Color.GOLD);

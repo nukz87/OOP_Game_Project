@@ -211,11 +211,11 @@ public class HarvestMinigameView {
 
     public void drawText(SpriteBatch batch, BitmapFont font) {
         font.setColor(Color.WHITE);
-        font.draw(batch, "HAI XOAI", CENTER_X - 32f, BAR_Y + BAR_HEIGHT + 28f);
+        font.draw(batch, "HÁI XOÀI", CENTER_X - 32f, BAR_Y + BAR_HEIGHT + 28f);
 
         if (active && pendingBlock != null) {
             font.setColor(Color.GOLD);
-            font.draw(batch, "Gia: " + pendingBlock.getPrice() + " G", CENTER_X - 38f, BAR_Y - 14f);
+            font.draw(batch, "Giá: " + pendingBlock.getPrice() + " G", CENTER_X - 38f, BAR_Y - 14f);
         }
     }
 }

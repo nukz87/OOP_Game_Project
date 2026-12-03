@@ -35,7 +35,6 @@ public class Player {
     private final float COOLDOWN_RUNNING = 2f;
     public boolean isRunning = false;
 
-    public int mangoCount = 0;
     public int gold = 0;
     public int inventoryTemplateIndex = 0;
     private static final float IDLE_TRIGGER_DELAY = 7f;
@@ -206,6 +205,11 @@ public class Player {
         });
     }
 
+    public void recoverStamina(float delta) {
+        isRunning = false;
+        handleStamina(delta);
+    }
+
     private void handleStamina(float delta) {
         if (isRunning) {
             currentStamina -= STAMINA_DRAIN * delta;
@@ -226,10 +230,6 @@ public class Player {
                 }
             }
         }
-    }
-
-    public void updateMango() {
-        this.mangoCount++;
     }
 
     public int getInventoryTemplateIndex() {
