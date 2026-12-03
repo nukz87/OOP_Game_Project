@@ -62,8 +62,38 @@ public class Player {
         subjectGrades.clear();
         for (int i = 0; i < ScheduleManager.SUBJECTS.length; i++) {
             ScheduleManager.SubjectInfo info = ScheduleManager.SUBJECTS[i];
-            subjectGrades.add(new SubjectGrade(i, info.name, info.shortName));
+            subjectGrades.add(new SubjectGrade(i, info.name, info.shortName, info.credits));
         }
+    }
+
+    // Tinh GPA co trong so theo so tin chi cua tat ca cac mon
+    public float getGpa() {
+        int totalCredits = 0;
+        float weightedSum = 0f;
+        for (SubjectGrade sg : subjectGrades) {
+            totalCredits += sg.getCredits();
+            weightedSum += sg.getGrade().getGpaPoint() * sg.getCredits();
+        }
+        return totalCredits > 0 ? (weightedSum / totalCredits) : 0f;
+    }
+
+    // Tong so tin chi cua cac mon hoc
+    public int getTotalCredits() {
+        int total = 0;
+        for (SubjectGrade sg : subjectGrades) {
+            total += sg.getCredits();
+        }
+        return total;
+    }
+
+    // Xep loai hoc luc theo GPA
+    public String getAcademicRank() {
+        float gpa = getGpa();
+        if (gpa >= 3.6f) return "Xuất sắc";
+        if (gpa >= 3.2f) return "Giỏi";
+        if (gpa >= 2.5f) return "Khá";
+        if (gpa >= 2.0f) return "Trung bình";
+        return "Trung bình yếu";
     }
 
     // Lay toan bo danh sach diem (chi doc)

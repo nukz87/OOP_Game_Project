@@ -588,5 +588,8 @@ public class GameScreen implements Screen {
         for (ClassRoom building : buildingList) {
             building.dispose();
         }
+        if (inventoryController != null) {
+            inventoryController.dispose();
+        }
     }
 }
