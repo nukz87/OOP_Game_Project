@@ -32,6 +32,7 @@ import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 
 import io.github.cuong.Main;
+import io.github.cuong.levels.LevelConfig;
 import io.github.cuong.entities.Guard;
 import io.github.cuong.entities.Player;
 import io.github.cuong.inventory.controller.InventoryController;
@@ -65,14 +66,16 @@ public class GameScreen implements Screen {
     private RoomSelectOverlayView roomSelectOverlayView;
     private InventoryController inventoryController;
     private ScheduleController scheduleController;
-    
+
     private List<BuildingSprite> buildings;
     private List<Rectangle> obstacles;
     private List<Polygon> polyObstacles;
     private List<MangoTree> mangoTrees;
     private List<ClassRoom> buildingList;
     private List<Vector2> guardPath;
-    private record WorldSprite(float y, Runnable draw) {}
+
+    private record WorldSprite(float y, Runnable draw) {
+    }
 
     private boolean isInventoryOpen = false;
     private boolean isGradeOpen = false;
@@ -89,9 +92,15 @@ public class GameScreen implements Screen {
     private ScreenViewport hudViewport = new ScreenViewport();
 
     private final Main game;
+    private final LevelConfig levelConfig;
 
     public GameScreen(Main game) {
+        this(game, LevelConfig.getLevel1());
+    }
+
+    public GameScreen(Main game, LevelConfig levelConfig) {
         this.game = game;
+        this.levelConfig = levelConfig != null ? levelConfig : LevelConfig.getLevel1();
     }
 
     private void showBanner(String message, Color color) {
@@ -130,7 +139,7 @@ public class GameScreen implements Screen {
 
         map = new TmxMapLoader().load("map/untitled.tmx", params);
         mapRenderer = new OrthogonalTiledMapRenderer(map);
-        scheduleController = new ScheduleController(V_WIDTH, V_HEIGHT, buildingList);
+        scheduleController = new ScheduleController(V_WIDTH, V_HEIGHT, buildingList, levelConfig.getMaxSubjects());
 
         loadObjectsFromMap(map);
         gradeOverlayView = new GradeOverlayView(V_WIDTH, V_HEIGHT);
@@ -203,7 +212,8 @@ public class GameScreen implements Screen {
         if (!gameplayBlocked) {
             for (MangoTree mangoTree : mangoTrees) {
                 mangoTree.update(delta, player);
-                if (mangoTree.isPlayerInRange) isPlayerInMangoRange = true;
+                if (mangoTree.isPlayerInRange)
+                    isPlayerInMangoRange = true;
             }
             merchant.update(delta, player);
             for (ClassRoom building : buildingList) {
@@ -402,7 +412,8 @@ public class GameScreen implements Screen {
             Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
 
             game.shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-            roomSelectOverlayView.drawShapes(game.shapeRenderer, activeBuildingForRooms, scheduleController.getManager(), timeManager);
+            roomSelectOverlayView.drawShapes(game.shapeRenderer, activeBuildingForRooms,
+                    scheduleController.getManager(), timeManager);
             game.shapeRenderer.end();
 
             game.shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
@@ -410,7 +421,8 @@ public class GameScreen implements Screen {
             game.shapeRenderer.end();
 
             game.batch.begin();
-            roomSelectOverlayView.drawText(game.batch, game.font, activeBuildingForRooms, scheduleController.getManager(), timeManager);
+            roomSelectOverlayView.drawText(game.batch, game.font, activeBuildingForRooms,
+                    scheduleController.getManager(), timeManager);
             game.batch.end();
         }
 
@@ -497,7 +509,8 @@ public class GameScreen implements Screen {
             sprites.add(new WorldSprite(tree.positionY, () -> tree.render(game.batch)));
         }
         for (BuildingSprite building : buildings) {
-            sprites.add(new WorldSprite(building.getPositionY() + building.getHeight(), () -> building.render(game.batch)));
+            sprites.add(
+                    new WorldSprite(building.getPositionY() + building.getHeight(), () -> building.render(game.batch)));
         }
 
         sprites.add(new WorldSprite(merchant.positionY, () -> merchant.render(game.batch)));
@@ -567,7 +580,8 @@ public class GameScreen implements Screen {
                 if (obj.getName() != null && obj.getName().startsWith("guard_")) {
                     points.add(obj);
                 }
-                if (obj.getName() != null && "guard1_range".equals(obj.getName()) && obj instanceof RectangleMapObject) {
+                if (obj.getName() != null && "guard1_range".equals(obj.getName())
+                        && obj instanceof RectangleMapObject) {
                     guardRange = ((RectangleMapObject) obj).getRectangle();
                 }
             }
@@ -576,7 +590,7 @@ public class GameScreen implements Screen {
                 float x = obj.getProperties().get("x", Float.class);
                 float y = obj.getProperties().get("y", Float.class);
                 guardPath.add(new Vector2(x, y));
-            }   
+            }
         }
 
         MapLayer spawnLayer = map.getLayers().get("Spawns");
