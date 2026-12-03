@@ -1,42 +1,49 @@
 package io.github.cuong.screens;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
-import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.utils.ScreenUtils;
-import com.badlogic.gdx.math.Rectangle;
-import com.badlogic.gdx.math.Polygon;
-import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.utils.viewport.FitViewport;
-import com.badlogic.gdx.utils.viewport.ScreenViewport;
-import com.badlogic.gdx.utils.viewport.Viewport;
 import com.badlogic.gdx.maps.MapLayer;
 import com.badlogic.gdx.maps.MapObject;
+import com.badlogic.gdx.maps.objects.PolygonMapObject;
 import com.badlogic.gdx.maps.objects.RectangleMapObject;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TmxMapLoader;
 import com.badlogic.gdx.maps.tiled.objects.TiledMapTileMapObject;
 import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
-import com.badlogic.gdx.maps.objects.PolygonMapObject;
+import com.badlogic.gdx.math.Polygon;
+import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.utils.ScreenUtils;
+import com.badlogic.gdx.utils.viewport.FitViewport;
+import com.badlogic.gdx.utils.viewport.ScreenViewport;
+import com.badlogic.gdx.utils.viewport.Viewport;
 
 import io.github.cuong.Main;
-import io.github.cuong.entities.*;
-import io.github.cuong.managers.*;
-import io.github.cuong.objects.*;
-import io.github.cuong.ui.*;
+import io.github.cuong.entities.Guard;
+import io.github.cuong.entities.Player;
+import io.github.cuong.inventory.controller.InventoryController;
+import io.github.cuong.managers.TimeManager;
+import io.github.cuong.objects.BuildingSprite;
+import io.github.cuong.objects.ClassRoom;
+import io.github.cuong.objects.LuckyMan;
+import io.github.cuong.objects.MangoTree;
+import io.github.cuong.objects.Merchant;
 import io.github.cuong.schedule.controller.ScheduleController;
 import io.github.cuong.schedule.view.RoomSelectOverlayView;
-import io.github.cuong.inventory.controller.InventoryController;
+import io.github.cuong.ui.GradeOverlayView;
+import io.github.cuong.ui.HUD;
 
 public class GameScreen implements Screen {
     public static final float V_WIDTH = 800f;
@@ -51,18 +58,19 @@ public class GameScreen implements Screen {
     private Merchant merchant;
     private LuckyMan luckyMan;
     private Guard guard;
+    private Rectangle guardRange;
     private HUD HUD;
     private GradeOverlayView gradeOverlayView;
     private RoomSelectOverlayView roomSelectOverlayView;
     private InventoryController inventoryController;
     private ScheduleController scheduleController;
-    private ClassSession classSession;
+    
     private List<BuildingSprite> buildings;
-
-    public List<Rectangle> obstacles;
-    public List<Polygon> polyObstacles;
+    private List<Rectangle> obstacles;
+    private List<Polygon> polyObstacles;
     private List<MangoTree> mangoTrees;
-    public List<ClassRoom> buildingList;
+    private List<ClassRoom> buildingList;
+    private List<Vector2> guardPath;
     private record WorldSprite(float y, Runnable draw) {}
 
     private boolean isInventoryOpen = false;
@@ -104,10 +112,10 @@ public class GameScreen implements Screen {
         mangoTrees = new ArrayList<>();
         buildings = new ArrayList<>();
         buildingList = new ArrayList<>();
+        guardPath = new ArrayList<>();
 
         player = new Player(V_WIDTH / 2f, V_HEIGHT / 2f);
         timeManager = new TimeManager();
-        guard = new Guard(V_WIDTH / 2f - 200f, V_HEIGHT / 2f);
 
         obstacles = new ArrayList<>();
         polyObstacles = new ArrayList<>();
@@ -485,38 +493,24 @@ public class GameScreen implements Screen {
                     String name = obj.getName();
                     float x = obj.getProperties().get("x", Float.class);
                     float y = obj.getProperties().get("y", Float.class);
+                    float h = rect.height;
+                    float w = rect.width;
                     if ("buildingD3".equals(name)) {
-                        buildingList.add(new ClassRoom("D3", x, y, 1056, 256));
+                        buildingList.add(new ClassRoom("D3", x, y, w, h));
                     }
                     if ("buildingD5".equals(name)) {
-                        buildingList.add(new ClassRoom("D5", x, y, 831, 256));
+                        buildingList.add(new ClassRoom("D5", x, y, w, h));
                     }
                     if ("merchant".equals(name)) {
-                        merchant = new Merchant(x, y, 104f, 96f);
+                        merchant = new Merchant(x, y, w, h);
                     }
                     if ("lucky_man".equals(name)) {
-                        luckyMan = new LuckyMan(x, y, 104f, 96f);
+                        luckyMan = new LuckyMan(x, y, w, h);
                     }
                 }
                 if (obj instanceof PolygonMapObject polyObj) {
                     Polygon poly = new Polygon(polyObj.getPolygon().getTransformedVertices());
                     polyObstacles.add(poly);
-                }
-            }
-        }
-
-        MapLayer spawnLayer = map.getLayers().get("Spawns");
-        if (spawnLayer != null) {
-            for (MapObject obj : spawnLayer.getObjects()) {
-                String name = obj.getName();
-                float x = obj.getProperties().get("x", Float.class);
-                float y = obj.getProperties().get("y", Float.class);
-
-                if ("player_spawn".equals(name)) {
-                    player.position.set(x, y);
-                }
-                if ("mango_tree".equals(name)) {
-                    mangoTrees.add(new MangoTree(x, y, 30f, 30f));
                 }
             }
         }
@@ -532,6 +526,45 @@ public class GameScreen implements Screen {
                     float height = region.getRegionHeight() * tileObj.getScaleY();
 
                     buildings.add(new BuildingSprite(region, x, y, width, height));
+                }
+            }
+        }
+
+        MapLayer guardLayer = map.getLayers().get("GuardPath");
+        if (guardLayer != null) {
+            List<MapObject> points = new ArrayList<>();
+            for (MapObject obj : guardLayer.getObjects()) {
+
+                if (obj.getName() != null && obj.getName().startsWith("guard_")) {
+                    points.add(obj);
+                }
+                if (obj.getName() != null && "guard1_range".equals(obj.getName()) && obj instanceof RectangleMapObject) {
+                    guardRange = ((RectangleMapObject) obj).getRectangle();
+                }
+            }
+            points.sort(Comparator.comparing(MapObject::getName));
+            for (MapObject obj : points) {
+                float x = obj.getProperties().get("x", Float.class);
+                float y = obj.getProperties().get("y", Float.class);
+                guardPath.add(new Vector2(x, y));
+            }   
+        }
+
+        MapLayer spawnLayer = map.getLayers().get("Spawns");
+        if (spawnLayer != null) {
+            for (MapObject obj : spawnLayer.getObjects()) {
+                String name = obj.getName();
+                float x = obj.getProperties().get("x", Float.class);
+                float y = obj.getProperties().get("y", Float.class);
+
+                if ("player_spawn".equals(name)) {
+                    player.position.set(x, y);
+                }
+                if ("mango_tree".equals(name)) {
+                    mangoTrees.add(new MangoTree(x, y, 30f, 30f));
+                }
+                if ("guard".equals(name)) {
+                    guard = new Guard(x, y, guardPath, guardRange);
                 }
             }
         }
