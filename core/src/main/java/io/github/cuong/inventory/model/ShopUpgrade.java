@@ -18,6 +18,7 @@ public class ShopUpgrade {
     private final float staminaBonus;
     private final int templateIndex;
     private final float harvestSpeedBonus;
+    private final String texturePath;
     private boolean purchased = false;
 
     public static ShopUpgrade createStaminaUpgrade(String id, String name, String description,
@@ -46,6 +47,7 @@ public class ShopUpgrade {
         this.staminaBonus = staminaBonus;
         this.templateIndex = templateIndex;
         this.harvestSpeedBonus = harvestSpeedBonus;
+        this.texturePath = "objects/upgrades/" + id + ".png";
     }
 
     public String getId() {
@@ -82,6 +84,10 @@ public class ShopUpgrade {
 
     public float getHarvestSpeedBonus() {
         return harvestSpeedBonus;
+    }
+
+    public String getTexturePath() {
+        return texturePath;
     }
 
     public boolean isPurchased() {

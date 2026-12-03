@@ -249,8 +249,11 @@ public class GameScreen implements Screen {
 
             if (!isInventoryOpen && !luckyMan.isOpen() && activeBuildingForRooms == null) {
                 player.update(delta, obstacles, polyObstacles);
-            } else if (isInventoryOpen) {
-                inventoryController.update(delta);
+            } else {
+                player.recoverStamina(delta);
+                if (isInventoryOpen) {
+                    inventoryController.update(delta);
+                }
             }
 
             timeManager.update(delta);
@@ -329,13 +332,13 @@ public class GameScreen implements Screen {
         if (!isInventoryOpen && !luckyMan.isOpen() && !gameplayBlocked) {
             if (isPlayerInMangoRange) {
                 game.font.setColor(com.badlogic.gdx.graphics.Color.YELLOW);
-                game.font.draw(game.batch, "[E] Hai xoai", V_WIDTH / 2f - 45f, 60f);
+                game.font.draw(game.batch, "[E] Hái xoài", V_WIDTH / 2f - 45f, 60f);
             } else if (merchant.isPlayerInRange) {
                 game.font.setColor(com.badlogic.gdx.graphics.Color.GOLD);
-                game.font.draw(game.batch, "[E] Cua hang (Ban do)", V_WIDTH / 2f - 80f, 60f);
+                game.font.draw(game.batch, "[E] Cửa hàng (Bán đồ)", V_WIDTH / 2f - 80f, 60f);
             } else if (luckyMan.isPlayerInRange) {
                 game.font.setColor(com.badlogic.gdx.graphics.Color.MAGENTA);
-                game.font.draw(game.batch, "[E] Lucky Man (Ca cuoc)", V_WIDTH / 2f - 82f, 60f);
+                game.font.draw(game.batch, "[E] Lucky Man (Cá cược)", V_WIDTH / 2f - 82f, 60f);
             } else {
                 game.font.setColor(com.badlogic.gdx.graphics.Color.BLUE);
                 for (ClassRoom building : buildingList) {
@@ -345,8 +348,9 @@ public class GameScreen implements Screen {
         }
         game.batch.end();
 
-        hudViewport.apply();
-        game.batch.setProjectionMatrix(hudViewport.getCamera().combined);
+        uiViewport.apply();
+        game.shapeRenderer.setProjectionMatrix(uiViewport.getCamera().combined);
+        game.batch.setProjectionMatrix(uiViewport.getCamera().combined);
 
         HUD.renderShapes(game.shapeRenderer, player);
         HUD.renderText(game.batch, game.font, player, timeManager);
@@ -498,6 +502,7 @@ public class GameScreen implements Screen {
 
         sprites.add(new WorldSprite(merchant.positionY, () -> merchant.render(game.batch)));
         sprites.add(new WorldSprite(luckyMan.positionY, () -> luckyMan.render(game.batch)));
+        sprites.add(new WorldSprite(guard.position.y, () -> guard.render(game.batch)));
         sprites.add(new WorldSprite(player.position.y, () -> player.render(game.batch)));
 
         sprites.sort((a, b) -> Float.compare(b.y(), a.y()));
@@ -635,6 +640,7 @@ public class GameScreen implements Screen {
     @Override
     public void dispose() {
         player.dispose();
+        guard.dispose();
         for (MangoTree mangoTree : mangoTrees) {
             mangoTree.dispose();
         }
@@ -647,6 +653,9 @@ public class GameScreen implements Screen {
         }
         if (inventoryController != null) {
             inventoryController.dispose();
+        }
+        if (HUD != null) {
+            HUD.dispose();
         }
     }
 }

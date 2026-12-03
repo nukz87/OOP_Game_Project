@@ -418,20 +418,20 @@ public class InventoryController {
         font.setColor(new Color(0.7f, 0.7f, 0.8f, 1f));
         if (showShop) {
             if (currentShopTab == ShopView.ShopTab.SELL) {
-                font.draw(batch, "[Chuot Phai / Keo vao Shop] Ban   [TAB] Doi tab   [E / ESC] Dong", 15f, 30f);
+                font.draw(batch, "[Chuột Phải / Kéo vào Shop] Bán   [TAB] Đổi tab   [E / ESC] Đóng", 15f, 30f);
             } else if (currentShopTab == ShopView.ShopTab.UPGRADE) {
-                font.draw(batch, "[Chuot Phai] Mua nang cap   [TAB] Doi tab   [E / ESC] Dong", 15f, 30f);
+                font.draw(batch, "[Chuột Phải] Mua nâng cấp   [TAB] Đổi tab   [E / ESC] Đóng", 15f, 30f);
             } else {
-                font.draw(batch, "[Chuot Phai] Mua tai lieu   [TAB] Doi tab   [E / ESC] Dong", 15f, 30f);
+                font.draw(batch, "[Chuột Phải] Mua tài liệu   [TAB] Đổi tab   [E / ESC] Đóng", 15f, 30f);
             }
         } else if (showTray) {
             if (harvestMinigameView.isActive()) {
-                font.draw(batch, "[Giu SPACE] Nang thanh xanh   [E / ESC] Dong", 15f, 30f);
+                font.draw(batch, "[Giữ SPACE] Nâng thanh xanh   [E / ESC] Đóng", 15f, 30f);
             } else {
-                font.draw(batch, "[Keo vao Inventory] Cat xoai   [R] Xoay   [E / ESC] Dong", 15f, 30f);
+                font.draw(batch, "[Kéo vào Túi đồ] Cất xoài   [R] Xoay   [E / ESC] Đóng", 15f, 30f);
             }
         } else {
-            font.draw(batch, "[R] Rotate   [E / ESC] Close", 15f, 30f);
+            font.draw(batch, "[R] Xoay   [E / ESC] Đóng", 15f, 30f);
         }
 
         if (isGameOver) {
@@ -616,9 +616,6 @@ public class InventoryController {
                     if (draggedPlacedBlock == null) {
                         blocksManager.setCurBlock(null);
                         trayView.clear();
-                        if (player != null) {
-                            player.updateMango();
-                        }
                         if (showTray) {
                             harvestMinigameView.startRound(blocksManager.createRandomBlock());
                         }

@@ -1,5 +1,7 @@
 package io.github.cuong.entities;
 
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Circle;
@@ -33,9 +35,12 @@ public class Guard {
     };
 
     private State currentState = State.WALK;
+    private Direction4 facingDirection = Direction4.DOWN;
+    private final CharacterAnimator animator;
 
     public Guard(float positionX, float positionY, List<Vector2> guardPath, Rectangle guardRange) {
         this.position = new Vector2(positionX, positionY);
+        this.animator = new CharacterAnimator("guard");
         this.hitbox = new Rectangle(positionX, positionY, width, height);
         this.currentTargetX = new Vector2(positionX, positionY);
         this.detectRange = new Circle(positionX + width / 2f, positionY + height / 2f, radiusDetect);
@@ -72,6 +77,11 @@ public class Guard {
         position.x += dir.x * currentSpeed * delta;
         position.y += dir.y * currentSpeed * delta;
 
+        if (!dir.isZero()) {
+            facingDirection = Direction4.fromVector(dir.x, dir.y);
+        }
+        PlayerState animState = (currentState == State.CHASE) ? PlayerState.RUN : PlayerState.WALK;
+        animator.update(delta, animState, facingDirection);
     }
 
     private void handleWalkMovement(float delta) {
@@ -109,7 +119,6 @@ public class Guard {
 
     private void catchPlayer(Player player) {
         playerCatched = true;
-        player.mangoCount = 0;
         player.position.set(50f, 50f);
         player.hitbox.setPosition(player.position.x, player.position.y);
     }
@@ -118,11 +127,22 @@ public class Guard {
         return currentState == State.CHASE;
     }
 
+    public void render(SpriteBatch batch) {
+        TextureRegion frame = animator.getCurrentFrame();
+        if (frame != null) {
+            batch.draw(frame, position.x, position.y, width, height);
+        }
+    }
+
     public void renderBody(ShapeRenderer shapeRenderer) {
+        if (!animator.hasLoadedFrames() || animator.getCurrentFrame() == null) {
+            shapeRenderer.setColor(Color.RED);
+            shapeRenderer.rect(position.x, position.y, width, height);
+        }
+    }
 
-        shapeRenderer.setColor(Color.RED);
-        shapeRenderer.rect(position.x, position.y, width, height);
-
+    public void dispose() {
+        animator.dispose();
     }
 
     public void renderDebug(ShapeRenderer shapeRenderer) {
