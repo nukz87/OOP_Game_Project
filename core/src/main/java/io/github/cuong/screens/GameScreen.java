@@ -30,6 +30,7 @@ import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
 import com.badlogic.gdx.maps.objects.PolygonMapObject;
 
 import io.github.cuong.Main;
+import io.github.cuong.levels.LevelConfig;
 import io.github.cuong.entities.*;
 import io.github.cuong.managers.*;
 import io.github.cuong.objects.*;
@@ -80,9 +81,15 @@ public class GameScreen implements Screen {
     private ScreenViewport hudViewport = new ScreenViewport();
 
     private final Main game;
+    private final LevelConfig levelConfig;
 
     public GameScreen(Main game) {
+        this(game, LevelConfig.getLevel1());
+    }
+
+    public GameScreen(Main game, LevelConfig levelConfig) {
         this.game = game;
+        this.levelConfig = levelConfig != null ? levelConfig : LevelConfig.getLevel1();
     }
 
     private void showBanner(String message, Color color) {
@@ -121,7 +128,7 @@ public class GameScreen implements Screen {
 
         map = new TmxMapLoader().load("map/untitled.tmx", params);
         mapRenderer = new OrthogonalTiledMapRenderer(map);
-        scheduleController = new ScheduleController(V_WIDTH, V_HEIGHT, buildingList);
+        scheduleController = new ScheduleController(V_WIDTH, V_HEIGHT, buildingList, levelConfig.getMaxSubjects());
 
         loadObjectsFromMap(map);
         gradeOverlayView = new GradeOverlayView(V_WIDTH, V_HEIGHT);

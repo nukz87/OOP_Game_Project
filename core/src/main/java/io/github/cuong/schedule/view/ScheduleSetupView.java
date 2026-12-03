@@ -308,7 +308,7 @@ public class ScheduleSetupView {
             font.draw(batch, err, autoFillButton.x + autoFillButton.width + 14f, confirmButton.y + 18f);
         } else {
             font.setColor(new Color(0.10f, 0.52f, 0.22f, 1f));
-            font.draw(batch, "Đã xếp " + manager.getSessions().size + "/6 môn", autoFillButton.x + autoFillButton.width + 14f, confirmButton.y + 18f);
+            font.draw(batch, "Đã xếp " + manager.getSessions().size + "/" + manager.getMaxSubjects() + " môn", autoFillButton.x + autoFillButton.width + 14f, confirmButton.y + 18f);
         }
 
         if (draggingSubIdx != -1) {

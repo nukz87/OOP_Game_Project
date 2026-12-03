@@ -28,7 +28,11 @@ public class ScheduleController {
     List<ClassRoom> buildingList;
 
     public ScheduleController(float worldWidth, float worldHeight, List<ClassRoom> buildingList) {
-        manager = new ScheduleManager(buildingList);
+        this(worldWidth, worldHeight, buildingList, ScheduleManager.SUBJECTS.length);
+    }
+
+    public ScheduleController(float worldWidth, float worldHeight, List<ClassRoom> buildingList, int maxSubjects) {
+        manager = new ScheduleManager(buildingList, maxSubjects);
         setupView = new ScheduleSetupView(worldWidth, worldHeight);
         overlayView = new ScheduleOverlayView(worldWidth, worldHeight);
         isOverlayOpen = false;
