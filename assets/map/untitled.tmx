@@ -110,8 +110,8 @@
 </data>
  </layer>
  <objectgroup id="3" name="Collisions">
-  <object id="1" name="buildingD3" x="220" y="672" width="992" height="336"/>
-  <object id="6" name="buildingD5" x="444" y="64" width="767" height="336"/>
+  <object id="1" name="buildingD3" x="210.667" y="672" width="1013.33" height="336"/>
+  <object id="6" name="buildingD5" x="432" y="64" width="792.333" height="336"/>
   <object id="9" x="160" y="1472" width="1088" height="64"/>
   <object id="10" name="library" x="1632" y="0" width="1216" height="608"/>
   <object id="11" x="1920" y="576" width="639" height="160"/>
@@ -159,11 +159,11 @@
  <objectgroup id="5" name="Buildings">
   <object id="23" gid="257" x="1472" y="768" width="1537" height="768"/>
   <object id="42" gid="258" x="412" y="448" width="831" height="384"/>
-  <object id="43" gid="259" x="164" y="1044" width="462" height="966"/>
+  <object id="43" gid="259" x="164" y="1044" width="462" height="966" visible="0"/>
   <object id="44" gid="258" x="188" y="1056" width="1056" height="384"/>
   <object id="51" gid="260" x="1" y="1080" width="67" height="64"/>
-  <object id="56" gid="260" x="1212.33" y="225" width="88" height="64"/>
-  <object id="57" gid="260" x="1290" y="225" width="88" height="64"/>
+  <object id="56" gid="260" x="1228.33" y="225" width="75" height="64"/>
+  <object id="57" gid="260" x="1293.5" y="225" width="88" height="64"/>
   <object id="58" gid="260" x="1368.67" y="225" width="88" height="64"/>
   <object id="59" gid="260" x="1447.33" y="225" width="88" height="64"/>
   <object id="60" gid="260" x="1524.67" y="225" width="88" height="64"/>

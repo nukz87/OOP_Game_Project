@@ -258,10 +258,10 @@ public class Player {
         float staminaPercent = currentStamina / maxStamina;
 
         shapeRenderer.setColor(0.3f, 0.3f, 0.3f, 1f);
-        shapeRenderer.rect(position.x, position.y + height + 6, barWidth, barHeight);
+        shapeRenderer.rect(position.x + 16f, position.y + height + 6, barWidth, barHeight);
 
         shapeRenderer.setColor(0.2f, 0.9f, 0.2f, 1f);
-        shapeRenderer.rect(position.x, position.y + height + 6, barWidth * staminaPercent, barHeight);
+        shapeRenderer.rect(position.x + 16f, position.y + height + 6, barWidth * staminaPercent, barHeight);
     }
 
     public void dispose() {
