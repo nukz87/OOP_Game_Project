@@ -28,7 +28,7 @@ public class ScheduleOverlayView {
     private final GlyphLayout layout = new GlyphLayout();
 
     public ScheduleOverlayView(float worldWidth, float worldHeight) {
-        toggleButton = new Rectangle(worldWidth - 275f, worldHeight - 44f, 125f, 32f);
+        toggleButton = new Rectangle(worldWidth - 276f, worldHeight - 44f, 134f, 32f);
 
         float w = worldWidth * 0.88f;
         float h = worldHeight * 0.94f;
@@ -47,6 +47,13 @@ public class ScheduleOverlayView {
     }
 
     public void drawToggleButtonShape(ShapeRenderer sr, boolean isOpen) {
+        float border = 3f;
+        // Vien den pixel day 3px
+        sr.setColor(Color.BLACK);
+        sr.rect(toggleButton.x - border, toggleButton.y - border,
+                toggleButton.width + border * 2f, toggleButton.height + border * 2f);
+
+        // Nen nut ben trong
         sr.setColor(isOpen ? Color.DARK_GRAY : HUST_RED);
         sr.rect(toggleButton.x, toggleButton.y, toggleButton.width, toggleButton.height);
     }

@@ -1,15 +1,19 @@
 package io.github.cuong.schedule.model;
 
 import java.util.List;
-import java.util.ArrayList;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Array;
 
+import io.github.cuong.entities.Player;
 import io.github.cuong.managers.TimeManager;
 import io.github.cuong.objects.ClassRoom;
 
 public class ScheduleManager {
+    public interface AttendanceListener {
+        void onNotification(String message, Color color);
+    }
+
     public static class SubjectInfo {
         public final String name;
         public final String shortName;
@@ -30,17 +34,17 @@ public class ScheduleManager {
         new SubjectInfo("OOP", "OOP", 3, new Color(0.24f, 0.56f, 0.84f, 1f)),
         new SubjectInfo("Xác suất Thống kê", "Xác suất TK", 2, new Color(0.32f, 0.68f, 0.42f, 1f)),
         new SubjectInfo("Triết học Mác - Lênin", "Triết Mác-Lênin", 2, new Color(0.54f, 0.36f, 0.76f, 1f)),
-        new SubjectInfo("Vật lý Đại cương II", "Vật lý ĐC II", 2, new Color(0.84f, 0.44f, 0.22f, 1f))
+        new SubjectInfo("Pháp luật Đại cương", "PLDC", 2, new Color(0.84f, 0.44f, 0.22f, 1f))
     };
 
     List<ClassRoom> buildingList;
-    private static final String[] LOCATIONS = {"D3", "D5"};
-    private static final int[] ROOM_NUMBERS = 
-        {101, 102, 103, 104, 105, 
+    public static final int[] ROOM_NUMBERS = {
+        101, 102, 103, 104, 105,
         201, 202, 203, 204, 205,
         301, 302, 303, 304, 305,
         401, 402, 403, 404, 405,
-        501, 502, 503, 504, 505};
+        501, 502, 503, 504, 505
+    };
 
     private final Array<CourseSession> placedCourses;
     private boolean isConfirmed = false;
@@ -51,9 +55,60 @@ public class ScheduleManager {
     }
 
     public void update(float delta, TimeManager timeManager) {
+        update(delta, timeManager, null, null);
+    }
+
+    public void update(float delta, TimeManager timeManager, Player player, AttendanceListener listener) {
+        if (!isConfirmed) return;
+
         for (CourseSession course : placedCourses) {
-            course.update(delta, timeManager);
+            CourseSession.SessionEvent event = course.updateAndCheckEvent(timeManager);
+            if (event == CourseSession.SessionEvent.STARTED) {
+                if (listener != null) {
+                    listener.onNotification(
+                        "Bắt đầu môn " + course.getSubjectName() + " tại phòng " + course.getRoomText() + "!",
+                        new Color(0.25f, 0.85f, 1f, 1f)
+                    );
+                }
+            } else if (event == CourseSession.SessionEvent.MISSED) {
+                int subIdx = getSubjectIndexByName(course.getSubjectName());
+                String gradeText = "";
+                if (player != null && subIdx != -1) {
+                    SubjectGrade sg = player.getSubjectGrade(subIdx);
+                    if (sg != null) {
+                        boolean decreased = sg.decreaseGrade();
+                        gradeText = decreased
+                            ? " (Grade giảm còn " + sg.getGrade().getLabel() + ")"
+                            : " (Grade đang ở mức thấp nhất D)";
+                    }
+                }
+                if (listener != null) {
+                    listener.onNotification(
+                        "Đã không điểm danh môn " + course.getSubjectName() + "!" + gradeText,
+                        new Color(1f, 0.30f, 0.30f, 1f)
+                    );
+                }
+            }
         }
+    }
+
+    // Kiểm tra và thực hiện điểm danh khi người chơi bấm chọn phòng trong tòa nhà
+    public String tryAttendRoom(ClassRoom building, int roomNumber, TimeManager timeManager, boolean[] outSuccess) {
+        outSuccess[0] = false;
+        if (building == null) return "Không xác định được tòa nhà!";
+
+        for (CourseSession cs : placedCourses) {
+            if (cs.getLocation() == building && cs.getRoom() == roomNumber && cs.isCurrentlyActive(timeManager)) {
+                if (cs.isAttended) {
+                    outSuccess[0] = true;
+                    return "Bạn đã điểm danh môn " + cs.getSubjectName() + " rồi!";
+                }
+                cs.isAttended = true;
+                outSuccess[0] = true;
+                return "Đã điểm danh môn " + cs.getSubjectName() + " (" + cs.getRoomText() + ")!";
+            }
+        }
+        return "Hiện không có tiết học của bạn ở " + building.nameRoom + "-" + roomNumber + "!";
     }
 
     public void clearAll() {
@@ -154,7 +209,7 @@ public class ScheduleManager {
         return null;
     }
 
-    private ClassRoom randomLoc() { return buildingList.get(MathUtils.random(buildingList.size()-1)); }
+    private ClassRoom randomLoc() { return buildingList.get(MathUtils.random(buildingList.size() - 1)); }
     private int randomRoom() { return ROOM_NUMBERS[MathUtils.random(ROOM_NUMBERS.length - 1)]; }
 
     public Array<CourseSession> getSessions() { return placedCourses; }
