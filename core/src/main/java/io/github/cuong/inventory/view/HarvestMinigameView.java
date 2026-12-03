@@ -12,10 +12,13 @@ import io.github.cuong.inventory.model.Blocks;
 /**
  * Stardew Valley-style vertical bar harvest minigame:
  * - Player controls the green zone using SPACE (hold to rise, release to fall).
- * - Machine moves the red circle randomly with speed/direction scaled by mango price.
- * - Keeping the red circle inside the green zone fills the secondary progress bar;
- *   leaving it outside slowly decays progress.
- * - When full, both bars hide and the pre-generated mango is placed into the tray.
+ * - Machine moves the red circle randomly with speed/direction scaled by mango
+ * price.
+ * - Keeping the red circle inside the green zone fills the secondary progress
+ * bar;
+ * leaving it outside slowly decays progress.
+ * - When full, both bars hide and the pre-generated mango is placed into the
+ * tray.
  */
 public class HarvestMinigameView {
     public static final float CENTER_X = 140f;
@@ -165,7 +168,7 @@ public class HarvestMinigameView {
 
         circleVelocity = speed * dir;
         float maxInterval = Math.max(0.45f, 1.25f - difficulty * 0.45f);
-        directionTimer = MathUtils.random(0.30f, maxInterval);
+        directionTimer = MathUtils.random(0.50f, maxInterval);
     }
 
     public void drawShapes(ShapeRenderer shapeRenderer) {

@@ -1,6 +1,9 @@
 package io.github.cuong.inventory.view;
 
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
@@ -10,7 +13,9 @@ import io.github.cuong.inventory.model.PlacedBlock;
 import io.github.cuong.inventory.model.ShopUpgrade;
 import io.github.cuong.inventory.model.StudyMaterial;
 import io.github.cuong.schedule.model.SubjectGrade;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class ShopView {
     public enum ShopTab {
@@ -52,6 +57,37 @@ public class ShopView {
     private final Color tabInactiveBg = new Color(0.16f, 0.18f, 0.25f, 1f);
     private final Color shelfWood = new Color(0.42f, 0.28f, 0.16f, 1f);
     private final Color shelfShadow = new Color(0.25f, 0.16f, 0.09f, 1f);
+    // Bo nho dem texture cho 6 anh tai lieu on thi
+    private final Map<String, Texture> materialTextures = new HashMap<>();
+
+    // Nap anh tai lieu (chi load 1 lan va giu trong map)
+    private Texture getMaterialTexture(String texturePath) {
+        if (texturePath == null) {
+            return null;
+        }
+        if (materialTextures.containsKey(texturePath)) {
+            return materialTextures.get(texturePath);
+        }
+        FileHandle file = Gdx.files.internal(texturePath);
+        if (!file.exists()) {
+            materialTextures.put(texturePath, null);
+            return null;
+        }
+        Texture texture = new Texture(file);
+        texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        materialTextures.put(texturePath, texture);
+        return texture;
+    }
+
+    // Giai phong texture khi dong game
+    public void dispose() {
+        for (Texture tex : materialTextures.values()) {
+            if (tex != null) {
+                tex.dispose();
+            }
+        }
+        materialTextures.clear();
+    }
 
     public boolean isInsideShopPanel(float mouseX, float mouseY) {
         return mouseX >= PANEL_X && mouseX <= (PANEL_X + PANEL_WIDTH) &&
@@ -206,8 +242,17 @@ public class ShopView {
             shapeRenderer.setColor(isHovered ? Color.YELLOW : Color.DARK_GRAY);
             shapeRenderer.rect(x - 3f, y - 3f, ITEM_SIZE + 6f, ITEM_SIZE + 6f);
 
-            shapeRenderer.setColor(mat.getColor());
+            // Neu co anh PNG thi ve nen toi nhe de anh sach noi bat; chua co anh thi to mau fallback
+            if (getMaterialTexture(mat.getTexturePath()) != null) {
+                shapeRenderer.setColor(0.18f, 0.21f, 0.27f, 1f);
+            } else {
+                shapeRenderer.setColor(mat.getColor());
+            }
             shapeRenderer.rect(x, y, ITEM_SIZE, ITEM_SIZE);
+
+            // Nen toi nho o goc tren phai de chu bac diem (D..A) doc ro tren nen sach
+            shapeRenderer.setColor(0.08f, 0.10f, 0.14f, 0.85f);
+            shapeRenderer.rect(x + ITEM_SIZE - 22f, y + ITEM_SIZE - 16f, 22f, 16f);
         }
     }
 
@@ -257,10 +302,17 @@ public class ShopView {
                 float x = getSlotX(col);
                 float y = getSlotY(row);
 
-                // Ve bac diem hien tai ngay giua o vuong
+                // Ve anh tai lieu can giua gon trong o 54x54 (chua le 2px moi canh)
+                Texture tex = getMaterialTexture(mat.getTexturePath());
+                if (tex != null) {
+                    batch.setColor(Color.WHITE);
+                    batch.draw(tex, x + 2f, y + 2f, ITEM_SIZE - 4f, ITEM_SIZE - 4f);
+                }
+
+                // Ve bac diem hien tai o goc tren phai o vuong
                 if (sg != null) {
-                    font.setColor(Color.WHITE);
-                    font.draw(batch, sg.getGrade().getLabel(), x + 18f, y + 34f);
+                    font.setColor(isMax ? Color.GREEN : Color.YELLOW);
+                    font.draw(batch, sg.getGrade().getLabel(), x + ITEM_SIZE - 19f, y + ITEM_SIZE - 3f);
                 }
 
                 // Ve gia vang (hoac MAX neu da dat A) ben duoi o

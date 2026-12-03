@@ -146,10 +146,19 @@ public class InventoryController {
     // Khoi tao 6 tai lieu on thi tuong ung 6 mon hoc (Giai tich I -> Vat ly DC II)
     private void initStudyMaterials() {
         studyMaterials.clear();
-        int[] prices = { 250, 250, 250, 200, 150, 250 };
+        int[] prices = { 150, 150, 150, 150, 100, 100 };
+        String[] texturePaths = {
+                "objects/materials/giai_tich_1.png",
+                "objects/materials/dai_so.png",
+                "objects/materials/oop.png",
+                "objects/materials/xac_suat_tk.png",
+                "objects/materials/triet_hoc.png",
+                "objects/materials/vat_ly_dc_2.png"
+        };
         for (int i = 0; i < ScheduleManager.SUBJECTS.length && i < prices.length; i++) {
             ScheduleManager.SubjectInfo info = ScheduleManager.SUBJECTS[i];
-            studyMaterials.add(new StudyMaterial(i, "TL: " + info.shortName, prices[i], info.badgeColor));
+            studyMaterials.add(new StudyMaterial(
+                    i, "TL: " + info.shortName, prices[i], info.badgeColor, texturePaths[i]));
         }
     }
 
@@ -708,5 +717,12 @@ public class InventoryController {
 
     public void resize(int width, int height) {
         viewport.update(width, height, true);
+    }
+
+    // Giai phong texture cua ShopView khi thoat man choi
+    public void dispose() {
+        if (shopView != null) {
+            shopView.dispose();
+        }
     }
 }
