@@ -17,37 +17,30 @@ public class Guard {
     public float height = 32f;
 
     public float currentSpeed;
-    public float speedWalk = 100f;
-    public float speedChase = 230f;
-    public float walkRange = 300f;
+    private float speedWalk = 80f;
+    private float speedChase = 200f;
 
-    public Vector2 pointA, pointB;
-    public List<Vector2> pointList;
-    public Vector2 currentTargetX;
-    public float radiusDetect = 150f;
-    public float radiusView = 200f;
+    private List<Vector2> pointList;
+    private Vector2 currentTargetX;
+    private float radiusDetect = 150f;
     public boolean playerCatched = false;
-    public Circle detectRange;
+    private Circle detectRange;
+    private Rectangle guardRange;
 
     private enum State {
         WALK,
         CHASE
     };
 
-    public State currentState = State.WALK;
+    private State currentState = State.WALK;
 
-    public Guard(float positionX, float positionY) {
+    public Guard(float positionX, float positionY, List<Vector2> guardPath, Rectangle guardRange) {
         this.position = new Vector2(positionX, positionY);
-        // this.pointA = new Vector2(positionX - 300f, positionY);
-        // this.pointB = new Vector2(positionX + 300f, positionY);
         this.hitbox = new Rectangle(positionX, positionY, width, height);
         this.currentTargetX = new Vector2(positionX, positionY);
         this.detectRange = new Circle(positionX + width / 2f, positionY + height / 2f, radiusDetect);
-        this.pointList = new ArrayList<Vector2>();
-        this.pointList.add(new Vector2(positionX - walkRange, positionY + walkRange));
-        this.pointList.add(new Vector2(positionX + walkRange, positionY + walkRange));
-        this.pointList.add(new Vector2(positionX + walkRange, positionY - walkRange));
-        this.pointList.add(new Vector2(positionX - walkRange, positionY - walkRange));
+        this.pointList = guardPath;
+        this.guardRange = guardRange;
     }
 
     public void update(float delta, Player player) {
@@ -55,24 +48,17 @@ public class Guard {
         hitbox.setPosition(position.x, position.y);
         detectRange.setPosition(position.x + width / 2f, position.y + height / 2f);
 
-        // System.out.println(currentState);
-        // System.out.println(position);
-        // System.out.println(currentTargetX);
-        // System.out.println(pointA);
-        // System.out.println(pointB);
-
         if (currentState == State.WALK) {
-
             handleWalkMovement(delta);
 
-            if (Intersector.overlaps(detectRange, player.hitbox)) {
+            if (Intersector.overlaps(detectRange, player.hitbox) && player.hitbox.overlaps(guardRange)) {
                 currentState = State.CHASE;
                 currentTargetX = player.position;
             }
         } else {
             handleChaseMovement(delta, player);
 
-            if (!Intersector.overlaps(detectRange, player.hitbox)) {
+            if (!Intersector.overlaps(detectRange, player.hitbox) || !player.hitbox.overlaps(guardRange)) {
                 currentState = State.WALK;
             }
 
@@ -90,13 +76,6 @@ public class Guard {
 
     private void handleWalkMovement(float delta) {
         currentSpeed = speedWalk;
-        // if (currentTargetX != pointA && currentTargetX != pointB) {
-        // currentTargetX = (currentTargetX.dst(pointA) < currentTargetX.dst(pointB)) ?
-        // pointA : pointB;
-        // }
-        // if (position.dst(currentTargetX) <= 5f) {
-        // currentTargetX = (currentTargetX == pointA) ? pointB : pointA;
-        // }
 
         int checkTargetPoint = -1;
         int minDist = 0;
