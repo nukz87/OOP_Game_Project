@@ -24,8 +24,8 @@ public class HUD {
         batch.getProjectionMatrix().setToOrtho2D(0, 0, virtualWidth, virtualHeight);
         batch.begin();
 
-        font.setColor(Color.YELLOW);
-        font.draw(batch, "XOAI: " + player.mangoCount, 20, virtualHeight - 65);
+        // font.setColor(Color.YELLOW);
+        // font.draw(batch, "XOAI: " + player.mangoCount, 20, virtualHeight - 65);
         font.setColor(Color.GOLD);
         font.draw(batch, "VANG: " + player.gold + " G", 20, virtualHeight - 90);
 

@@ -22,6 +22,7 @@ import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TmxMapLoader;
 import com.badlogic.gdx.maps.tiled.objects.TiledMapTileMapObject;
 import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Polygon;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
@@ -279,7 +280,7 @@ public class GameScreen implements Screen {
         float lerp = 5.0f;
         camera.position.x += (player.position.x - camera.position.x) * lerp * delta;
         camera.position.y += (player.position.y - camera.position.y) * lerp * delta;
-        camera.update();
+        updateCamera();
 
         float pad = 64f;
         float viewWidth = camera.viewportWidth * camera.zoom + pad * 2;
@@ -434,6 +435,29 @@ public class GameScreen implements Screen {
             game.font.draw(game.batch, bannerLayout, bx + 14f, by + (bh + bannerLayout.height) / 2f);
             game.batch.end();
         }
+    }
+
+    private void updateCamera() {
+        int mapCols = map.getProperties().get("width", Integer.class);
+        int mapRows = map.getProperties().get("height", Integer.class);
+        int tileW = map.getProperties().get("tilewidth", Integer.class);
+        int tileH = map.getProperties().get("tileheight", Integer.class);
+        float worldW = mapCols * tileW;
+        float worldH = mapRows * tileH;
+
+        float halfViewW = (camera.viewportWidth * camera.zoom) / 2f;
+        float halfViewH = (camera.viewportHeight * camera.zoom) / 2f;
+
+        float camX = (worldW > halfViewW * 2f)
+                ? MathUtils.clamp(player.position.x, halfViewW, worldW - halfViewW)
+                : worldW / 2f;
+
+        float camY = (worldH > halfViewH * 2f)
+                ? MathUtils.clamp(player.position.y, halfViewH, worldH - halfViewH)
+                : worldH / 2f;
+
+        camera.position.set(camX, camY, 0f);
+        camera.update();
     }
 
     private float alertPulseTime = 0f;

@@ -2,10 +2,10 @@ package io.github.cuong.managers;
 
 public class TimeManager {
     public int currentDay = 1;
-    public float currentHour = 7.0f;
+    public float currentHour = 6.0f;
     private final float DAY_END = 22.0f;
 
-    private final float TIME_SPEED = 0.0333f;
+    private final float TIME_SPEED = 0.0222f;
 
     public void update(float delta) {
         currentHour += TIME_SPEED * delta;
@@ -17,7 +17,7 @@ public class TimeManager {
 
     private void advanceToNextDay() {
         currentDay++;
-        currentHour = 7.0f;
+        currentHour = 6.0f;
     }
 
     public String getFormattedTime() {
