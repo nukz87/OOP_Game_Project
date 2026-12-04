@@ -16,7 +16,8 @@ import io.github.cuong.entities.Player;
 
 /**
  * LuckyMan NPC on the map.
- * Player presses E near LuckyMan to open an Even/Odd (1-10) gold betting screen.
+ * Player presses E near LuckyMan to open an Even/Odd (1-10) gold betting
+ * screen.
  */
 public class LuckyMan {
     private static final float PANEL_X = 40f;
@@ -50,7 +51,7 @@ public class LuckyMan {
     private boolean open = false;
     private int betAmount = 0;
     private Integer lastRolledNumber = null;
-    private String resultText = "Chon muc cuoc roi chon Chan hoac Le!";
+    private String resultText = "Chọn mức thử rồi chọn Chẵn hoặc Lẻ!";
     private Color resultColor = Color.LIGHT_GRAY;
 
     private final Rectangle decButton = new Rectangle(PANEL_X + 65f, 255f, 44f, 40f);
@@ -83,7 +84,7 @@ public class LuckyMan {
         int gold = player != null ? player.gold : 0;
         this.betAmount = gold > 0 ? Math.min(BET_STEP, gold) : 0;
         this.lastRolledNumber = null;
-        this.resultText = "Chon muc cuoc roi chon Chan hoac Le!";
+        this.resultText = "Chọn mức thử rồi chọn Chẵn hoặc Lẻ!";
         this.resultColor = Color.LIGHT_GRAY;
     }
 
@@ -153,7 +154,7 @@ public class LuckyMan {
 
     private void rollEvenOdd(boolean choseEven, Player player) {
         if (betAmount <= 0 || betAmount > player.gold) {
-            resultText = player.gold <= 0 ? "Ban khong co vang de cuoc!" : "Muc cuoc phai lon hon 0!";
+            resultText = player.gold <= 0 ? "Bạn không có vàng để thử!" : "Mức thử phải lớn hơn 0!";
             resultColor = Color.YELLOW;
             return;
         }
@@ -195,7 +196,8 @@ public class LuckyMan {
         sprite.render(batch, positionX, positionY, width, height);
     }
 
-    public void renderUI(ShapeRenderer shapeRenderer, SpriteBatch batch, BitmapFont font, Viewport uiViewport, Player player) {
+    public void renderUI(ShapeRenderer shapeRenderer, SpriteBatch batch, BitmapFont font, Viewport uiViewport,
+            Player player) {
         if (!open) {
             return;
         }
@@ -253,7 +255,8 @@ public class LuckyMan {
 
         drawCenteredText(batch, font, "25%", pct25Button.x + pct25Button.width / 2f, pct25Button.y + 24f, Color.WHITE);
         drawCenteredText(batch, font, "50%", pct50Button.x + pct50Button.width / 2f, pct50Button.y + 24f, Color.WHITE);
-        drawCenteredText(batch, font, "100%", pct100Button.x + pct100Button.width / 2f, pct100Button.y + 24f, Color.WHITE);
+        drawCenteredText(batch, font, "100%", pct100Button.x + pct100Button.width / 2f, pct100Button.y + 24f,
+                Color.WHITE);
 
         drawCenteredText(batch, font, "CHẴN", evenButton.x + evenButton.width / 2f, evenButton.y + 29f, Color.WHITE);
         drawCenteredText(batch, font, "LẺ", oddButton.x + oddButton.width / 2f, oddButton.y + 29f, Color.WHITE);
@@ -269,7 +272,8 @@ public class LuckyMan {
             float oldScaleX = font.getData().scaleX;
             float oldScaleY = font.getData().scaleY;
             font.getData().setScale(4f);
-            drawCenteredText(batch, font, String.valueOf(lastRolledNumber), rollCenterX, rollCenterY + 35f, resultColor);
+            drawCenteredText(batch, font, String.valueOf(lastRolledNumber), rollCenterX, rollCenterY + 35f,
+                    resultColor);
             font.getData().setScale(1.3f);
             drawCenteredText(batch, font, isEven ? "CHẴN" : "LẺ", rollCenterX, rollCenterY - 35f, resultColor);
             font.getData().setScale(oldScaleX, oldScaleY);
@@ -284,6 +288,7 @@ public class LuckyMan {
     }
 
     private void drawCenteredText(SpriteBatch batch, BitmapFont font, String text, float centerX, float y, Color color) {
+
         font.setColor(color);
         layout.setText(font, text);
         font.draw(batch, layout, centerX - layout.width / 2f, y);

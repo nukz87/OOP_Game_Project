@@ -145,6 +145,7 @@ public class GameScreen implements Screen {
         map = new TmxMapLoader().load("map/untitled.tmx", params);
         mapRenderer = new OrthogonalTiledMapRenderer(map);
         scheduleController = new ScheduleController(V_WIDTH, V_HEIGHT, buildingList, levelConfig.getMaxSubjects());
+        player.setScheduleManager(scheduleController.getManager());
 
         loadObjectsFromMap(map);
         if (endDayZone == null) {
@@ -288,7 +289,8 @@ public class GameScreen implements Screen {
             }
 
             timeManager.update(delta);
-            guard.update(delta, player);
+            boolean isHarvesting = isInventoryOpen && inventoryController.isShowTray();
+            guard.update(delta, player, isHarvesting);
             if (guard.playerCatched) {
                 inventoryController.clearInventory();
                 luckyMan.close();
@@ -370,7 +372,7 @@ public class GameScreen implements Screen {
                 game.font.draw(game.batch, "[E] Cửa hàng (Bán đồ)", V_WIDTH / 2f - 80f, 60f);
             } else if (luckyMan.isPlayerInRange) {
                 game.font.setColor(com.badlogic.gdx.graphics.Color.MAGENTA);
-                game.font.draw(game.batch, "[E] Lucky Man (Cá cược)", V_WIDTH / 2f - 82f, 60f);
+                game.font.draw(game.batch, "[E] Lucky Man (Thử vận may)", V_WIDTH / 2f - 95f, 60f);
             } else if (endDayZone.isPlayerInRange) {
                 endDayZone.renderPrompt(game.batch, game.font, V_WIDTH);
             } else {
