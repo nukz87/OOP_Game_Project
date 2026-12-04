@@ -93,6 +93,7 @@ public class GameScreen implements Screen {
 
     private final Main game;
     private final LevelConfig levelConfig;
+    private boolean disposed = false;
 
     public GameScreen(Main game) {
         this(game, LevelConfig.getLevel1());
@@ -205,6 +206,11 @@ public class GameScreen implements Screen {
         }
 
         scheduleController.manager.update(delta, timeManager, player, this::showBanner);
+        if (player.hasLostAllHearts()) {
+            game.setScreen(new LoseScreen(game));
+            dispose();
+            return;
+        }
         boolean scheduleBlocking = scheduleController.isBlockingGameplay();
         boolean gameplayBlocked = scheduleBlocking || isGradeOpen || (activeBuildingForRooms != null);
 
@@ -653,6 +659,10 @@ public class GameScreen implements Screen {
 
     @Override
     public void dispose() {
+        if (disposed) {
+            return;
+        }
+        disposed = true;
         player.dispose();
         guard.dispose();
         for (MangoTree mangoTree : mangoTrees) {
