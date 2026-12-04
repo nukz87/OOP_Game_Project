@@ -9,7 +9,6 @@ import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.utils.Array;
 import io.github.cuong.schedule.model.CourseSession;
 import io.github.cuong.schedule.model.ScheduleManager;
-import io.github.cuong.schedule.model.Session;
 
 public class ScheduleOverlayView {
     private static final Color HUST_RED = new Color(0.78f, 0.06f, 0.18f, 1f);
@@ -21,7 +20,7 @@ public class ScheduleOverlayView {
     private final Rectangle closeButton;
     private final Rectangle gridBounds;
 
-    private final float timeColWidth = 108f;
+    private final float timeColWidth = 66f;
     private final float headerHeight = 28f;
     private final float dayColWidth;
     private final float rowHeight;
@@ -31,7 +30,7 @@ public class ScheduleOverlayView {
     public ScheduleOverlayView(float worldWidth, float worldHeight) {
         toggleButton = new Rectangle(worldWidth - 276f, worldHeight - 44f, 134f, 32f);
 
-        float w = worldWidth * 0.90f;
+        float w = worldWidth * 0.88f;
         float h = worldHeight * 0.94f;
         popupBounds = new Rectangle((worldWidth - w) / 2f, (worldHeight - h) / 2f, w, h);
 
@@ -49,10 +48,12 @@ public class ScheduleOverlayView {
 
     public void drawToggleButtonShape(ShapeRenderer sr, boolean isOpen) {
         float border = 3f;
+        // Vien den pixel day 3px
         sr.setColor(Color.BLACK);
         sr.rect(toggleButton.x - border, toggleButton.y - border,
                 toggleButton.width + border * 2f, toggleButton.height + border * 2f);
 
+        // Nen nut ben trong
         sr.setColor(isOpen ? Color.DARK_GRAY : HUST_RED);
         sr.rect(toggleButton.x, toggleButton.y, toggleButton.width, toggleButton.height);
     }
@@ -149,7 +150,7 @@ public class ScheduleOverlayView {
         );
 
         font.setColor(Color.WHITE);
-        layout.setText(font, "Tiết / Giờ");
+        layout.setText(font, "Tiết");
         font.draw(batch, layout, gridBounds.x + (timeColWidth - layout.width) / 2f, gridBounds.y + gridBounds.height - 8f);
         for (int d = 0; d < 3; d++) {
             String dayTitle = "Ngày " + (d + 1);
@@ -160,10 +161,9 @@ public class ScheduleOverlayView {
         }
 
         float cellsTop = gridBounds.y + gridBounds.height - headerHeight;
-        font.getData().setScale(prevScaleX * 0.72f, prevScaleY * 0.78f);
+        font.getData().setScale(prevScaleX * 0.85f, prevScaleY * 0.85f);
         for (int r = 0; r < 12; r++) {
-            Session s = Session.FIXED_SESSIONS[r];
-            String periodLabel = "T" + s.sessionId + " (" + s.getTimeRangeText() + ")";
+            String periodLabel = "Tiết " + (r + 1);
             font.setColor(r < 6 ? HUST_DARK_RED : Color.DARK_GRAY);
             layout.setText(font, periodLabel);
             float tx = gridBounds.x + (timeColWidth - layout.width) / 2f;
@@ -171,7 +171,7 @@ public class ScheduleOverlayView {
             font.draw(batch, layout, tx, ty);
         }
 
-        font.getData().setScale(prevScaleX * 0.88f, prevScaleY * 0.88f);
+        font.getData().setScale(prevScaleX * 0.90f, prevScaleY * 0.90f);
         Array<CourseSession> sessions = manager.getSessions();
         for (int i = 0; i < sessions.size; i++) {
             CourseSession cs = sessions.get(i);
