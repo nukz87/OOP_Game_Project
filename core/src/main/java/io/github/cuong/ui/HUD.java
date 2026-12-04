@@ -13,16 +13,20 @@ import io.github.cuong.managers.TimeManager;
 
 public class HUD {
     private static final String GOLD_ICON_PATH = "ui/gold_coin.png";
+    private static final String HEART_ICON_PATH = "ui/heart.png";
     private static final float GOLD_BOX_X = 16f;
     private static final float GOLD_BOX_W = 152f;
     private static final float GOLD_BOX_H = 32f;
     private static final float GOLD_ICON_SIZE = 24f;
+    private static final float HEART_SIZE = 24f;
+    private static final float HEART_SPACING = 6f;
     private static final Color GOLD_BOX_BG = new Color(0.55f, 0.38f, 0.22f, 1f);
 
     private final float virtualWidth;
     private final float virtualHeight;
     private final GlyphLayout layout = new GlyphLayout();
     private Texture goldCoinTexture;
+    private Texture heartTexture;
 
     public HUD(float virtualWidth, float virtualHeight) {
         this.virtualWidth = virtualWidth;
@@ -35,6 +39,11 @@ public class HUD {
         if (file.exists()) {
             goldCoinTexture = new Texture(file);
             goldCoinTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        }
+        FileHandle heartFile = Gdx.files.internal(HEART_ICON_PATH);
+        if (heartFile.exists()) {
+            heartTexture = new Texture(heartFile);
+            heartTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
         }
     }
 
@@ -75,6 +84,16 @@ public class HUD {
             batch.draw(goldCoinTexture, iconX, iconY, GOLD_ICON_SIZE, GOLD_ICON_SIZE);
         }
 
+        // Vẽ số tim còn lại ngay bên dưới thanh vàng ở góc trên bên trái
+        if (heartTexture != null) {
+            float heartY = boxY - HEART_SIZE - 10f;
+            batch.setColor(Color.WHITE);
+            for (int i = 0; i < player.getHearts(); i++) {
+                float heartX = GOLD_BOX_X + i * (HEART_SIZE + HEART_SPACING);
+                batch.draw(heartTexture, heartX, heartY, HEART_SIZE, HEART_SIZE);
+            }
+        }
+
         float oldScaleX = font.getData().scaleX;
         float oldScaleY = font.getData().scaleY;
 
@@ -101,6 +120,10 @@ public class HUD {
         if (goldCoinTexture != null) {
             goldCoinTexture.dispose();
             goldCoinTexture = null;
+        }
+        if (heartTexture != null) {
+            heartTexture.dispose();
+            heartTexture = null;
         }
     }
 }

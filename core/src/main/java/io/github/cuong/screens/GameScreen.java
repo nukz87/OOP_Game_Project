@@ -92,6 +92,7 @@ public class GameScreen implements Screen {
 
     private final Main game;
     private final LevelConfig levelConfig;
+    private boolean disposed = false;
 
     public GameScreen(Main game) {
         this(game, LevelConfig.getLevel1());
@@ -212,6 +213,11 @@ public class GameScreen implements Screen {
         }
 
         scheduleController.manager.update(delta, timeManager, player, this::showBanner);
+        if (player.hasLostAllHearts()) {
+            game.setScreen(new LoseScreen(game));
+            dispose();
+            return;
+        }
         boolean scheduleBlocking = scheduleController.isBlockingGameplay();
         boolean gameplayBlocked = scheduleBlocking || isGradeOpen || (activeBuildingForRooms != null);
 
@@ -434,6 +440,7 @@ public class GameScreen implements Screen {
             Gdx.gl.glEnable(GL20.GL_BLEND);
             Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
 
+            game.font.setColor(Color.WHITE);
             bannerLayout.setText(game.font, bannerMessage);
             float bw = bannerLayout.width + 32f;
             float bh = 34f;
@@ -448,7 +455,6 @@ public class GameScreen implements Screen {
             game.shapeRenderer.end();
 
             game.batch.begin();
-            game.font.setColor(Color.WHITE);
             game.font.draw(game.batch, bannerLayout, bx + 16f, by + (bh + bannerLayout.height) / 2f);
             game.batch.end();
         }
@@ -625,6 +631,10 @@ public class GameScreen implements Screen {
 
     @Override
     public void dispose() {
+        if (disposed) {
+            return;
+        }
+        disposed = true;
         player.dispose();
         guard.dispose();
         for (MangoTree mangoTree : mangoTrees) {

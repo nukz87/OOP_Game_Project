@@ -36,6 +36,8 @@ public class Player {
     public boolean isRunning = false;
 
     public int gold = 0;
+    public static final int MAX_HEARTS = 3;
+    private int hearts = MAX_HEARTS;
     public int inventoryTemplateIndex = 0;
     private static final float IDLE_TRIGGER_DELAY = 7f;
 
@@ -230,6 +232,23 @@ public class Player {
                 }
             }
         }
+    }
+
+    public int getHearts() {
+        return hearts;
+    }
+
+    /**
+     * Giảm 1 tim khi bỏ lỡ điểm danh lớp học.
+     */
+    public void loseHeart() {
+        if (hearts > 0) {
+            hearts--;
+        }
+    }
+
+    public boolean hasLostAllHearts() {
+        return hearts <= 0;
     }
 
     public int getInventoryTemplateIndex() {
