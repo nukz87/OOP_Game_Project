@@ -6,6 +6,7 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Array;
 
 import io.github.cuong.entities.Player;
+import io.github.cuong.managers.AudioManager;
 import io.github.cuong.managers.TimeManager;
 import io.github.cuong.objects.ClassRoom;
 
@@ -81,13 +82,17 @@ public class ScheduleManager {
             } else if (event == CourseSession.SessionEvent.MISSED) {
                 int subIdx = getSubjectIndexByName(course.getSubjectName());
                 String gradeText = "";
-                if (player != null && subIdx != -1) {
-                    SubjectGrade sg = player.getSubjectGrade(subIdx);
-                    if (sg != null) {
-                        boolean decreased = sg.decreaseGrade();
-                        gradeText = decreased
-                                ? " (Grade giảm còn " + sg.getGrade().getLabel() + ")"
-                                : " (Grade đang ở mức thấp nhất D)";
+                if (player != null) {
+                    player.loseHeart();
+                    AudioManager.getInstance().playSfx("lose_heart");
+                    if (subIdx != -1) {
+                        SubjectGrade sg = player.getSubjectGrade(subIdx);
+                        if (sg != null) {
+                            boolean decreased = sg.decreaseGrade();
+                            gradeText = decreased
+                                    ? " (Grade giảm còn " + sg.getGrade().getLabel() + ")"
+                                    : " (Grade đang ở mức thấp nhất D)";
+                        }
                     }
                 }
                 if (listener != null) {
