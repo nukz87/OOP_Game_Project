@@ -15,7 +15,7 @@ public class TimeManager {
         }
     }
 
-    private void advanceToNextDay() {
+    public void advanceToNextDay() {
         currentDay++;
         currentHour = 6.0f;
     }

@@ -38,11 +38,13 @@ import io.github.cuong.inventory.controller.InventoryController;
 import io.github.cuong.managers.TimeManager;
 import io.github.cuong.objects.BuildingSprite;
 import io.github.cuong.objects.ClassRoom;
+import io.github.cuong.objects.EndDayZone;
 import io.github.cuong.objects.LuckyMan;
 import io.github.cuong.objects.MangoTree;
 import io.github.cuong.objects.Merchant;
 import io.github.cuong.schedule.controller.ScheduleController;
 import io.github.cuong.schedule.view.RoomSelectOverlayView;
+import io.github.cuong.ui.EndDayOverlayView;
 import io.github.cuong.ui.GradeOverlayView;
 import io.github.cuong.ui.HUD;
 
@@ -58,9 +60,11 @@ public class GameScreen implements Screen {
     private TimeManager timeManager;
     private Merchant merchant;
     private LuckyMan luckyMan;
+    private EndDayZone endDayZone;
     private Guard guard;
     private HUD HUD;
     private GradeOverlayView gradeOverlayView;
+    private EndDayOverlayView endDayOverlayView;
     private RoomSelectOverlayView roomSelectOverlayView;
     private InventoryController inventoryController;
     private ScheduleController scheduleController;
@@ -142,6 +146,9 @@ public class GameScreen implements Screen {
         scheduleController = new ScheduleController(V_WIDTH, V_HEIGHT, buildingList, levelConfig.getMaxSubjects());
 
         loadObjectsFromMap(map);
+        if (endDayZone == null) {
+            endDayZone = new EndDayZone(16f, 64f, 140f, 140f);
+        }
 
         if (!guardPath.isEmpty()) {
             Vector2 startPos = guardPath.get(0);
@@ -151,6 +158,7 @@ public class GameScreen implements Screen {
         }
 
         gradeOverlayView = new GradeOverlayView(V_WIDTH, V_HEIGHT);
+        endDayOverlayView = new EndDayOverlayView(V_WIDTH, V_HEIGHT);
         roomSelectOverlayView = new RoomSelectOverlayView(V_WIDTH, V_HEIGHT);
     }
 
@@ -163,7 +171,7 @@ public class GameScreen implements Screen {
             }
         }
 
-        if (!isInventoryOpen && activeBuildingForRooms == null) {
+        if (!isInventoryOpen && activeBuildingForRooms == null && !endDayOverlayView.isOpen()) {
             if (scheduleController.getManager().isConfirmed() && !scheduleController.isBlockingGameplay()) {
                 if (Gdx.input.isKeyJustPressed(Input.Keys.Y)) {
                     isGradeOpen = !isGradeOpen;
@@ -212,14 +220,18 @@ public class GameScreen implements Screen {
             }
         }
 
+        if (endDayOverlayView.isOpen()) {
+            endDayOverlayView.handleInput(uiViewport, player, scheduleController.getManager(), timeManager);
+        }
+
         scheduleController.manager.update(delta, timeManager, player, this::showBanner);
-        if (player.hasLostAllHearts()) {
+        if (!endDayOverlayView.isOpen() && player.hasLostAllHearts()) {
             game.setScreen(new LoseScreen(game));
             dispose();
             return;
         }
         boolean scheduleBlocking = scheduleController.isBlockingGameplay();
-        boolean gameplayBlocked = scheduleBlocking || isGradeOpen || (activeBuildingForRooms != null);
+        boolean gameplayBlocked = scheduleBlocking || isGradeOpen || (activeBuildingForRooms != null) || endDayOverlayView.isOpen();
 
         boolean isPlayerInMangoRange = false;
         if (!gameplayBlocked) {
@@ -233,6 +245,7 @@ public class GameScreen implements Screen {
                 building.update(delta, player);
             }
             luckyMan.update(delta, player);
+            endDayZone.update(delta, player);
 
             if (luckyMan.isOpen()) {
                 if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE) || Gdx.input.isKeyJustPressed(Input.Keys.E)
@@ -258,6 +271,8 @@ public class GameScreen implements Screen {
                         inventoryController.openShopMenu();
                     } else if (luckyMan.isPlayerInRange) {
                         luckyMan.open(player);
+                    } else if (endDayZone.isPlayerInRange) {
+                        endDayOverlayView.openConfirm();
                     } else {
                         isInventoryOpen = true;
                         inventoryController.openInventoryOnly();
@@ -270,7 +285,7 @@ public class GameScreen implements Screen {
                 }
             }
 
-            if (!isInventoryOpen && !luckyMan.isOpen() && activeBuildingForRooms == null) {
+            if (!isInventoryOpen && !luckyMan.isOpen() && activeBuildingForRooms == null && !endDayOverlayView.isOpen()) {
                 player.update(delta, obstacles, polyObstacles);
             } else if (isInventoryOpen) {
                 inventoryController.update(delta);
@@ -333,6 +348,7 @@ public class GameScreen implements Screen {
         for (ClassRoom building : buildingList) {
             building.render(game.shapeRenderer);
         }
+        endDayZone.render(game.shapeRenderer);
 
         game.shapeRenderer.end();
 
@@ -358,7 +374,9 @@ public class GameScreen implements Screen {
                 game.font.draw(game.batch, "[E] Cua hang (Ban do)", V_WIDTH / 2f - 80f, 60f);
             } else if (luckyMan.isPlayerInRange) {
                 game.font.setColor(com.badlogic.gdx.graphics.Color.MAGENTA);
-                game.font.draw(game.batch, "[E] Lucky Man (Ca cuoc)", V_WIDTH / 2f - 82f, 60f);
+                game.font.draw(game.batch, "[E] Lucky Man (Cá cược)", V_WIDTH / 2f - 82f, 60f);
+            } else if (endDayZone.isPlayerInRange) {
+                endDayZone.renderPrompt(game.batch, game.font, V_WIDTH);
             } else {
                 game.font.setColor(com.badlogic.gdx.graphics.Color.BLUE);
                 for (ClassRoom building : buildingList) {
@@ -434,6 +452,10 @@ public class GameScreen implements Screen {
             roomSelectOverlayView.drawText(game.batch, game.font, activeBuildingForRooms,
                     scheduleController.getManager(), timeManager);
             game.batch.end();
+        }
+
+        if (endDayOverlayView.isOpen()) {
+            endDayOverlayView.render(game.shapeRenderer, game.batch, game.font, uiViewport, player, timeManager);
         }
 
         if (bannerMessage != null) {
@@ -586,6 +608,12 @@ public class GameScreen implements Screen {
                 }
                 if ("mango_tree".equals(name)) {
                     mangoTrees.add(new MangoTree(x, y, 30f, 30f));
+                }
+                if ("guard".equals(name)) {
+                    guard = new Guard(x, y, guardPath, guardRange);
+                }
+                if ("end_day".equals(name)) {
+                    endDayZone = new EndDayZone(x, y, 80f, 80f);
                 }
             }
         }

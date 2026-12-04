@@ -130,6 +130,24 @@ public class ScheduleManager {
         return "Hiện không có tiết học của bạn ở " + building.nameRoom + "-" + roomNumber + "!";
     }
 
+    /**
+     * Penalizes any courses scheduled for the given day that were not attended yet.
+     * @return number of unattended courses penalized.
+     */
+    public int penalizeUnattendedCoursesForDay(int day, Player player) {
+        int missedCount = 0;
+        for (CourseSession cs : placedCourses) {
+            if (cs.getDay() == day && !cs.isAttended && !cs.isMissedProcessed()) {
+                cs.markMissedProcessed();
+                missedCount++;
+                if (player != null) {
+                    player.loseHeart();
+                }
+            }
+        }
+        return missedCount;
+    }
+
     public void clearAll() {
         placedCourses.clear();
     }
