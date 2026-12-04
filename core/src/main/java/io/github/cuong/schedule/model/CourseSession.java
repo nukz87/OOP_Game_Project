@@ -62,6 +62,14 @@ public class CourseSession {
                 && endSession.end >= timeManager.currentHour;
     }
 
+    public boolean isMissedProcessed() {
+        return missedProcessed;
+    }
+
+    public void markMissedProcessed() {
+        this.missedProcessed = true;
+    }
+
     public SessionEvent updateAndCheckEvent(TimeManager timeManager) {
         boolean wasRunning = isRunning;
         isRunning = isCurrentlyActive(timeManager);
