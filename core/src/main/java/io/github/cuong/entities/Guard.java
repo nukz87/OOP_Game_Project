@@ -15,8 +15,8 @@ import java.lang.Math;
 public class Guard {
     public Vector2 position;
     public Rectangle hitbox;
-    public float width = 32f;
-    public float height = 32f;
+    public float width = 64f;
+    public float height = 64f;
 
     public float currentSpeed;
     private float speedWalk = 80f;
