@@ -11,6 +11,17 @@ public class Session {
         this.end = end;
     }
 
+    private static String formatHour(float hourFloat) {
+        int totalMinutes = Math.round(hourFloat * 60f);
+        int h = totalMinutes / 60;
+        int m = totalMinutes % 60;
+        return h + ":" + (m < 10 ? "0" + m : m);
+    }
+
+    public String getTimeRangeText() {
+        return formatHour(start) + "-" + formatHour(end);
+    }
+
     public static final Session[] FIXED_SESSIONS = {
             new Session(1, 6 + 45/60f, 7 + 30/60f),
             new Session(2, 7 + 30/60f, 8 + 15/60f),

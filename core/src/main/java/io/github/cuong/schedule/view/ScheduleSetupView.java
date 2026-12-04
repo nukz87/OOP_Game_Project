@@ -10,6 +10,7 @@ import com.badlogic.gdx.utils.Array;
 import io.github.cuong.schedule.model.CourseSession;
 import io.github.cuong.schedule.model.ScheduleManager;
 import io.github.cuong.schedule.model.ScheduleManager.SubjectInfo;
+import io.github.cuong.schedule.model.Session;
 
 public class ScheduleSetupView {
     private static final Color HUST_RED = new Color(0.78f, 0.06f, 0.18f, 1f);
@@ -27,7 +28,7 @@ public class ScheduleSetupView {
     private final Rectangle autoFillButton;
     private final Rectangle confirmButton;
 
-    private final float timeColWidth = 66f;
+    private final float timeColWidth = 108f;
     private final float headerHeight = 28f;
     private final float dayColWidth;
     private final float rowHeight;
@@ -44,7 +45,7 @@ public class ScheduleSetupView {
         float contentY = panelBounds.y + bottomBarH;
         float contentH = panelBounds.height - topBarH - bottomBarH;
 
-        float sidebarW = 222f;
+        float sidebarW = 216f;
         sidebarBounds = new Rectangle(panelBounds.x + 8f, contentY + 4f, sidebarW, contentH - 8f);
         gridBounds = new Rectangle(sidebarBounds.x + sidebarW + 8f, contentY + 4f, panelBounds.width - sidebarW - 24f, contentH - 8f);
 
@@ -238,6 +239,7 @@ public class ScheduleSetupView {
         font.setColor(HUST_RED);
         font.draw(batch, "DANH SÁCH MÔN HỌC", sidebarBounds.x + 12f, sidebarBounds.y + sidebarBounds.height - 10f);
 
+        font.getData().setScale(prevScaleX * 0.88f, prevScaleY * 0.92f);
         for (int i = 0; i < paletteCards.size; i++) {
             Rectangle r = paletteCards.get(i);
             SubjectInfo info = ScheduleManager.SUBJECTS[i];
@@ -245,15 +247,16 @@ public class ScheduleSetupView {
 
             font.setColor(placed ? Color.DARK_GRAY : Color.WHITE);
             String label = placed ? info.shortName : (info.shortName + " (" + info.duration + "t)");
-            font.draw(batch, label, r.x + 10f, r.y + 24f);
+            font.draw(batch, label, r.x + 8f, r.y + 24f);
             if (placed) {
                 statusLayout.setText(font, "[Đã xếp]");
-                font.draw(batch, statusLayout, r.x + r.width - statusLayout.width - 8f, r.y + 24f);
+                font.draw(batch, statusLayout, r.x + r.width - statusLayout.width - 6f, r.y + 24f);
             }
         }
+        font.getData().setScale(prevScaleX, prevScaleY);
 
         font.setColor(Color.WHITE);
-        statusLayout.setText(font, "Tiết");
+        statusLayout.setText(font, "Tiết / Giờ");
         font.draw(batch, statusLayout, gridBounds.x + (timeColWidth - statusLayout.width) / 2f, gridBounds.y + gridBounds.height - 8f);
         for (int d = 0; d < 3; d++) {
             String dayTitle = "Ngày " + (d + 1);
@@ -264,9 +267,10 @@ public class ScheduleSetupView {
         }
 
         float cellsTop = gridBounds.y + gridBounds.height - headerHeight;
-        font.getData().setScale(prevScaleX * 0.85f, prevScaleY * 0.85f);
+        font.getData().setScale(prevScaleX * 0.72f, prevScaleY * 0.78f);
         for (int r = 0; r < 12; r++) {
-            String periodLabel = "Tiết " + (r + 1);
+            Session s = Session.FIXED_SESSIONS[r];
+            String periodLabel = "T" + s.sessionId + " (" + s.getTimeRangeText() + ")";
             font.setColor(r < 6 ? HUST_DARK_RED : Color.DARK_GRAY);
             statusLayout.setText(font, periodLabel);
             float tx = gridBounds.x + (timeColWidth - statusLayout.width) / 2f;
@@ -274,6 +278,7 @@ public class ScheduleSetupView {
             font.draw(batch, statusLayout, tx, ty);
         }
 
+        font.getData().setScale(prevScaleX * 0.85f, prevScaleY * 0.85f);
         Array<CourseSession> sessions = manager.getSessions();
         for (int i = 0; i < sessions.size; i++) {
             CourseSession cs = sessions.get(i);
