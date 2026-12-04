@@ -362,8 +362,9 @@ public class GameScreen implements Screen {
         }
         game.batch.end();
 
-        hudViewport.apply();
-        game.batch.setProjectionMatrix(hudViewport.getCamera().combined);
+        uiViewport.apply();
+        game.shapeRenderer.setProjectionMatrix(uiViewport.getCamera().combined);
+        game.batch.setProjectionMatrix(uiViewport.getCamera().combined);
 
         HUD.renderShapes(game.shapeRenderer, player);
         HUD.renderText(game.batch, game.font, player, timeManager);
