@@ -49,11 +49,17 @@ public class ScheduleManager {
     };
 
     private final Array<CourseSession> placedCourses;
+    private final int maxSubjects;
     private boolean isConfirmed = false;
 
     public ScheduleManager(List<ClassRoom> buildingList) {
-        placedCourses = new Array<>();
+        this(buildingList, SUBJECTS.length);
+    }
+
+    public ScheduleManager(List<ClassRoom> buildingList, int maxSubjects) {
+        this.placedCourses = new Array<>();
         this.buildingList = buildingList;
+        this.maxSubjects = Math.max(1, Math.min(SUBJECTS.length, maxSubjects));
     }
 
     public void update(float delta, TimeManager timeManager) {
@@ -135,6 +141,9 @@ public class ScheduleManager {
         if (!validMorning && !validAfternoon) return false;
 
         String targetName = SUBJECTS[subjectIdx].name;
+        if (!isSubjectPlaced(subjectIdx) && placedCourses.size >= maxSubjects) {
+            return false;
+        }
         for (int i = 0; i < placedCourses.size; i++) {
             CourseSession cs = placedCourses.get(i);
             if (cs.getSubjectName().equals(targetName)) continue;
@@ -183,7 +192,7 @@ public class ScheduleManager {
         for (int i = 0; i < SUBJECTS.length; i++) order.add(i);
         order.shuffle();
 
-        for (int i = 0; i < order.size; i++) {
+        for (int i = 0; i < order.size && placedCourses.size < maxSubjects; i++) {
             int subIdx = order.get(i);
             for (int attempt = 0; attempt < 50; attempt++) {
                 int day = MathUtils.random(1, 3);
@@ -212,12 +221,19 @@ public class ScheduleManager {
 
     public String validateSchedule() {
         if (placedCourses.size == 0) {
-            return "Kéo môn học vào lịch!";
+            return "Kéo tối đa " + maxSubjects + " môn vào lịch!";
         }
         return null;
     }
 
-    private ClassRoom randomLoc() { return buildingList.get(MathUtils.random(buildingList.size() - 1)); }
+    public int getMaxSubjects() {
+        return maxSubjects;
+    }
+
+    private ClassRoom randomLoc() {
+        return buildingList.get(MathUtils.random(buildingList.size() - 1));
+    }
+  
     private int randomRoom() { return ROOM_NUMBERS[MathUtils.random(ROOM_NUMBERS.length - 1)]; }
 
     public Array<CourseSession> getSessions() { return placedCourses; }
