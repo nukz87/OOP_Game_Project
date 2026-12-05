@@ -16,6 +16,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Polygon;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.FitViewport;
@@ -320,7 +321,7 @@ public class GameScreen implements Screen {
         float lerp = 5.0f;
         camera.position.x += (player.position.x - camera.position.x) * lerp * delta;
         camera.position.y += (player.position.y - camera.position.y) * lerp * delta;
-        camera.update();
+        updateCamera();
 
         float pad = 64f;
         float viewWidth = camera.viewportWidth * camera.zoom + pad * 2;
@@ -484,6 +485,29 @@ public class GameScreen implements Screen {
         }
     }
 
+    private void updateCamera() {
+        int mapCols = map.getProperties().get("width", Integer.class);
+        int mapRows = map.getProperties().get("height", Integer.class);
+        int tileW = map.getProperties().get("tilewidth", Integer.class);
+        int tileH = map.getProperties().get("tileheight", Integer.class);
+        float worldW = mapCols * tileW;
+        float worldH = mapRows * tileH;
+
+        float halfViewW = (camera.viewportWidth * camera.zoom) / 2f;
+        float halfViewH = (camera.viewportHeight * camera.zoom) / 2f;
+
+        float camX = (worldW > halfViewW * 2f)
+                ? MathUtils.clamp(player.position.x, halfViewW, worldW - halfViewW)
+                : worldW / 2f;
+
+        float camY = (worldH > halfViewH * 2f)
+                ? MathUtils.clamp(player.position.y, halfViewH, worldH - halfViewH)
+                : worldH / 2f;
+
+        camera.position.set(camX, camY, 0f);
+        camera.update();
+    }
+
     private float alertPulseTime = 0f;
 
     private void renderGuardAlert() {
@@ -543,17 +567,19 @@ public class GameScreen implements Screen {
                     String name = obj.getName();
                     float x = obj.getProperties().get("x", Float.class);
                     float y = obj.getProperties().get("y", Float.class);
+                    float h = rect.height;
+                    float w = rect.width;
                     if ("buildingD3".equals(name)) {
-                        buildingList.add(new ClassRoom("D3", x, y, 1056, 256));
+                        buildingList.add(new ClassRoom("D3", x, y, w, h));
                     }
                     if ("buildingD5".equals(name)) {
-                        buildingList.add(new ClassRoom("D5", x, y, 831, 256));
+                        buildingList.add(new ClassRoom("D5", x, y, w, h));
                     }
                     if ("merchant".equals(name)) {
-                        merchant = new Merchant(x, y, 104f, 96f);
+                        merchant = new Merchant(x, y, w, h);
                     }
                     if ("lucky_man".equals(name)) {
-                        luckyMan = new LuckyMan(x, y, 104f, 96f);
+                        luckyMan = new LuckyMan(x, y, w, h);
                     }
                 }
                 if (obj instanceof PolygonMapObject polyObj) {
