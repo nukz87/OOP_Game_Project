@@ -3,9 +3,9 @@ package io.github.cuong.managers;
 public class TimeManager {
     public int currentDay = 1;
     public float currentHour = 6.0f;
-    private final float DAY_END = 22.0f;
+    private final float DAY_END = 17.0f;
 
-    private final float TIME_SPEED = 0.0222f;
+    private final float TIME_SPEED = 0.1f;
 
     public void update(float delta) {
         currentHour += TIME_SPEED * delta;
