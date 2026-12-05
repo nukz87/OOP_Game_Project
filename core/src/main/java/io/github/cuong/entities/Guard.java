@@ -27,6 +27,7 @@ public class Guard {
     private float radiusDetect = 150f;
     public boolean playerCatched = false;
     private Circle detectRange;
+    private float timeChasing = 0f;
     private Rectangle guardRange;
 
     private enum State {
@@ -60,25 +61,33 @@ public class Guard {
         boolean shouldChase = isHarvesting
                 && Intersector.overlaps(detectRange, player.hitbox)
                 && player.hitbox.overlaps(guardRange);
-
+        
+        boolean playerChasing = Intersector.overlaps(detectRange, player.hitbox)
+                                && player.hitbox.overlaps(guardRange);
+            
+        if (timeChasing != 0f) timeChasing -= delta;
         if (currentState == State.WALK) {
             handleWalkMovement(delta);
 
             if (shouldChase) {
                 currentState = State.CHASE;
                 currentTargetX = player.position;
+                timeChasing = 2f;
             }
         } else {
             handleChaseMovement(delta, player);
 
-            if (!shouldChase) {
+            if (!playerChasing || timeChasing <= 0f) {
                 currentState = State.WALK;
+                timeChasing = 0f;
             }
 
             if (hitbox.overlaps(player.hitbox)) {
                 catchPlayer(player);
+                timeChasing = 0f;
             }
         }
+        System.out.println(timeChasing);
 
         Vector2 dir = new Vector2(currentTargetX).sub(this.position);
         dir.nor();
@@ -127,7 +136,7 @@ public class Guard {
 
     private void catchPlayer(Player player) {
         playerCatched = true;
-        player.position.set(50f, 50f);
+        player.position.set(150f, 150f);
         player.hitbox.setPosition(player.position.x, player.position.y);
     }
 

@@ -227,11 +227,19 @@ public class GameScreen implements Screen {
         }
 
         scheduleController.manager.update(delta, timeManager, player, this::showBanner);
-        if (!endDayOverlayView.isOpen() && player.hasLostAllHearts()) {
-            game.setScreen(new LoseScreen(game));
-            dispose();
-            return;
+        if (!endDayOverlayView.isOpen()) {
+            if (player.hasLostAllHearts()) {
+                game.setScreen(new LoseScreen(game));
+                dispose();
+                return;
+            }
+            else if (timeManager.currentDay > 3) {
+                game.setScreen(new WinScreen(game));
+                dispose();
+                return;
+            }
         }
+        
         boolean scheduleBlocking = scheduleController.isBlockingGameplay();
         boolean gameplayBlocked = scheduleBlocking || isGradeOpen || (activeBuildingForRooms != null) || endDayOverlayView.isOpen();
 
