@@ -87,7 +87,7 @@ public class Guard {
                 timeChasing = 0f;
             }
         }
-        System.out.println(timeChasing);
+        //System.out.println(timeChasing);
 
         Vector2 dir = new Vector2(currentTargetX).sub(this.position);
         dir.nor();
