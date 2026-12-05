@@ -159,6 +159,7 @@
   <object id="93" name="guard" x="2238" y="894">
    <point/>
   </object>
+  <object id="95" name="player_spawn" x="294.667" y="1221.33"/>
  </objectgroup>
  <objectgroup id="5" name="Buildings">
   <object id="23" gid="257" x="1472" y="768" width="1537" height="768"/>
