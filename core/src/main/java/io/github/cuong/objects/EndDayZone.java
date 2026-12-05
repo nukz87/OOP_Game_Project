@@ -29,7 +29,7 @@ public class EndDayZone {
 
     public void renderPrompt(SpriteBatch batch, BitmapFont font, float virtualWidth) {
         if (isPlayerInRange) {
-            font.setColor(Color.YELLOW);
+            font.setColor(Color.RED);
             font.draw(batch, "[E] Kết thúc ngày", virtualWidth / 2f - 58f, 60f);
         }
     }
