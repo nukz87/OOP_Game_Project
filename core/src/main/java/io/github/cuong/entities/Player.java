@@ -49,6 +49,7 @@ public class Player {
     private final PlayerAnimator animator;
     // Bang diem thi cua 6 mon hoc (tat ca bat dau tu muc D)
     private final List<SubjectGrade> subjectGrades = new ArrayList<>();
+    private ScheduleManager scheduleManager;
 
     public Player(float startX, float startY) {
         this.position = new Vector2(startX, startY);
@@ -67,21 +68,25 @@ public class Player {
         }
     }
 
-    // Tinh GPA co trong so theo so tin chi cua tat ca cac mon
+    public void setScheduleManager(ScheduleManager scheduleManager) {
+        this.scheduleManager = scheduleManager;
+    }
+
+    // Tinh GPA co trong so theo so tin chi cua cac mon da dang ky trong thoi khoa bieu
     public float getGpa() {
         int totalCredits = 0;
         float weightedSum = 0f;
-        for (SubjectGrade sg : subjectGrades) {
+        for (SubjectGrade sg : getSubjectGrades()) {
             totalCredits += sg.getCredits();
             weightedSum += sg.getGrade().getGpaPoint() * sg.getCredits();
         }
         return totalCredits > 0 ? (weightedSum / totalCredits) : 0f;
     }
 
-    // Tong so tin chi cua cac mon hoc
+    // Tong so tin chi cua cac mon da dang ky
     public int getTotalCredits() {
         int total = 0;
-        for (SubjectGrade sg : subjectGrades) {
+        for (SubjectGrade sg : getSubjectGrades()) {
             total += sg.getCredits();
         }
         return total;
@@ -97,9 +102,18 @@ public class Player {
         return "Trung bình yếu";
     }
 
-    // Lay toan bo danh sach diem (chi doc)
+    // Lay danh sach diem cac mon da dang ky trong thoi khoa bieu
     public List<SubjectGrade> getSubjectGrades() {
-        return Collections.unmodifiableList(subjectGrades);
+        if (scheduleManager == null) {
+            return Collections.unmodifiableList(subjectGrades);
+        }
+        List<SubjectGrade> registered = new ArrayList<>();
+        for (SubjectGrade sg : subjectGrades) {
+            if (scheduleManager.isSubjectPlaced(sg.getSubjectIndex())) {
+                registered.add(sg);
+            }
+        }
+        return Collections.unmodifiableList(registered);
     }
 
     // Lay doi tuong diem cua 1 mon theo chi so

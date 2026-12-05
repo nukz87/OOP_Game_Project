@@ -49,21 +49,29 @@ public class Guard {
     }
 
     public void update(float delta, Player player) {
+        update(delta, player, false);
+    }
+
+    public void update(float delta, Player player, boolean isHarvesting) {
         playerCatched = false;
         hitbox.setPosition(position.x, position.y);
         detectRange.setPosition(position.x + width / 2f, position.y + height / 2f);
 
+        boolean shouldChase = isHarvesting
+                && Intersector.overlaps(detectRange, player.hitbox)
+                && player.hitbox.overlaps(guardRange);
+
         if (currentState == State.WALK) {
             handleWalkMovement(delta);
 
-            if (Intersector.overlaps(detectRange, player.hitbox) && player.hitbox.overlaps(guardRange)) {
+            if (shouldChase) {
                 currentState = State.CHASE;
                 currentTargetX = player.position;
             }
         } else {
             handleChaseMovement(delta, player);
 
-            if (!Intersector.overlaps(detectRange, player.hitbox) || !player.hitbox.overlaps(guardRange)) {
+            if (!shouldChase) {
                 currentState = State.WALK;
             }
 
